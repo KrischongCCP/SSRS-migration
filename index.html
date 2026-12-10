@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Migration SSRS and Power BI Lessons Learnt v7 | SSRS 與 Power BI 遷移經驗總結</title>
+<style>
+:root{--bg:#0f1b2d;--panel:#fff;--ink:#1f2a37;--muted:#5b6b7f;--brand:#f2c811;--blue:#1e5aa8;--blue2:#e8f0fb;--red:#c0392b;--amber:#d68910;--green:#1e8449;--line:#dde3ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC",Arial,sans-serif;background:#eef2f7;color:var(--ink);line-height:1.55}
+header{background:var(--bg);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10}
+header .logo{width:34px;height:34px;border-radius:6px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#000;font-weight:800}
+header h1{font-size:18px;margin:0;font-weight:600;flex:1}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #47607e;background:#1b2c44;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+.btn.active{background:var(--brand);color:#000;border-color:var(--brand);font-weight:600}
+nav{background:#fff;border-bottom:1px solid var(--line);padding:8px 28px;display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:62px;z-index:9}
+nav a{font-size:12.5px;padding:4px 10px;border-radius:14px;color:var(--blue);text-decoration:none;background:var(--blue2);cursor:pointer}
+nav a.active{background:var(--blue);color:#fff}
+nav a.new{border:1px solid var(--brand)}
+main{max-width:1180px;margin:24px auto;padding:0 20px}
+section.slide{background:var(--panel);border-radius:12px;box-shadow:0 2px 10px rgba(15,27,45,.08);padding:30px 36px;margin-bottom:24px;min-height:520px}
+.deck section.slide{display:none}
+.deck section.slide.show{display:block}
+.slide h2{margin:0 0 4px;font-size:26px;color:var(--bg)}
+.slide h3{color:var(--bg)}
+.kicker{color:var(--blue);font-size:13px;font-weight:700;letter-spacing:.08em}
+.badge-new{background:var(--brand);color:#000;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}
+.lead{font-size:16px;background:#fffbe6;border-left:5px solid var(--brand);padding:12px 16px;border-radius:6px;margin:14px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 16px}
+th{background:var(--bg);color:#fff;text-align:left;padding:8px 10px;font-weight:600}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#f7f9fc}
+td.grp{background:var(--blue2)!important;color:var(--blue);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fbfcfe;font-size:14px}
+.card h3{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.card.hl{border-top:4px solid var(--brand)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;font-weight:600}
+.t-low{background:#e3f4ea;color:var(--green)}.t-mid{background:#fdf2e0;color:var(--amber)}.t-high{background:#fbe5e2;color:var(--red)}
+.note{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}
+.warn{background:#fdecea;border-left:5px solid var(--red);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:14px}
+.fix{background:#e8f6ee;border-left:5px solid var(--green);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:14px}
+pre{background:#0f1b2d;color:#d6e4ff;padding:12px 14px;border-radius:8px;font-size:12.5px;overflow-x:auto;line-height:1.45}
+code{font-family:Consolas,"Courier New",monospace}
+.timeline{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.phase{flex:1;min-width:120px;background:var(--blue2);border-radius:8px;padding:10px;text-align:center;font-size:13px}
+.phase b{display:block;color:var(--blue);font-size:22px}
+.diagram{border:1px solid var(--line);border-radius:10px;background:#fbfcfe;padding:10px;margin:12px 0;overflow-x:auto}
+.diagram svg{width:100%;height:auto;min-width:860px;display:block}
+.diagram svg text{font-family:"Segoe UI","Microsoft JhengHei",Arial,sans-serif}
+.footer-nav{display:flex;justify-content:space-between;align-items:center;max-width:1180px;margin:0 auto 30px;padding:0 20px}
+.footer-nav .btn{background:var(--blue);border-color:var(--blue)}
+.pageno{color:var(--muted);font-size:13px}
+.src a{color:var(--blue);word-break:break-all}
+body.all .footer-nav{display:none}
+body.lang-zh .en{display:none!important}
+body.lang-en .zh{display:none!important}
+@media print{header,nav,.footer-nav{display:none}.deck section.slide{display:block!important;page-break-after:always;box-shadow:none}body{background:#fff}}
+.lesson{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 16px}
+.lesson>div{border-radius:8px;padding:10px 14px;font-size:14px}
+.lesson>div:first-child{background:#fff4d6;border-left:5px solid #f2c811}
+.lesson>div:last-child{background:#e8f6ee;border-left:5px solid #1e8449}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+.kpi div{background:#0f1b2d;color:#fff;border-radius:10px;padding:14px;text-align:center}
+.kpi b{display:block;font-size:22px;color:#f2c811}
+td a{color:#1e5aa8;word-break:break-word}
+
+.route-input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit} .route-output{border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:10px;padding:18px;background:#f7f9fc;margin:18px 0}.route-output h3{margin:0 0 8px;color:var(--blue)}.route-output ol{margin:8px 0;padding-left:23px}.route-output li{margin:5px 0}.route-output .warn{margin-top:12px}
+</style>
+</head>
+<body class="lang-zh">
+<header>
+  <div class="logo">BI</div>
+  <h1><span class="zh">SSRS 與 Power BI 遷移經驗總結 — 實戰案例</span><span class="en">Migration SSRS and Power BI Lessons Learnt — A Real Case</span></h1>
+  <div class="controls">
+    <button class="btn active" id="bzh" onclick="setLang('zh')">中文</button>
+    <button class="btn" id="ben" onclick="setLang('en')">English</button>
+    <button class="btn" id="bmode" onclick="toggleMode()"><span class="zh">顯示全部</span><span class="en">Show all</span></button>
+  </div>
+</header>
+<nav id="nav"></nav>
+<main id="main" class="deck">
+
+<!-- 1 Overview -->
+<section class="slide" data-title-zh="案例背景" data-title-en="Case Overview" data-new="1">
+  <div class="kicker">00</div>
+  <h2><span class="zh">案例背景：我們做了甚麼</span><span class="en">Case Overview: What We Did</span></h2>
+  <div class="lead"><span class="zh">本簡報以一個 SSRS 遷移項目的實戰角度，整理每個階段的做法、遇到的問題和教訓。每頁頂部的「💡 教訓」和「🔁 下次會這樣做」是該主題的重點。</span><span class="en">This deck walks through an SSRS migration project from a real-case angle: the approach, issues and lessons at each stage. The "💡 What we learnt" and "🔁 What we would do differently" boxes on each slide carry the key takeaway.</span></div>
+  <div class="kpi">
+    <div><b>480</b><span class="zh">SSRS 報表數量</span><span class="en">SSRS reports</span></div>
+    <div><b>35%</b><span class="zh">淘汰比例（168 份）</span><span class="en">Retired (168)</span></div>
+    <div><b>120</b><span class="zh">訂閱數量（30 數據驅動、24 檔案共享）</span><span class="en">Subscriptions (30 data-driven, 24 file share)</span></div>
+    <div><b>14</b><span class="zh">項目週數</span><span class="en">Weeks</span></div>
+  </div>
+  <table>
+    <tr><th><span class="zh">項目</span><span class="en">Item</span></th><th><span class="zh">內容</span><span class="en">Detail</span></th></tr>
+    <tr><td><span class="zh">客戶 / 行業</span><span class="en">Client / industry</span></td><td><span class="zh">台灣某壽險公司（匿名），約 2,500 名報表使用者，涵蓋總公司、20 個分公司及業務通路</span><span class="en">A Taiwan life insurance company (anonymised), ~2,500 report users across head office, 20 branch offices and agency channels</span></td></tr>
+    <tr><td><span class="zh">原有環境</span><span class="en">Source environment</span></td><td><span class="zh">SSRS 2016 Enterprise，Native 模式；3 台報表伺服器（Prod ×2 Scale-out + UAT）；資料來源：SQL Server 2016（保單及佣金資料集市）、Oracle 12c（理賠系統）</span><span class="en">SSRS 2016 Enterprise, Native mode; 3 report servers (Prod ×2 scale-out + UAT); sources: SQL Server 2016 (policy &amp; commission data mart), Oracle 12c (claims system)</span></td></tr>
+    <tr><td><span class="zh">目的地</span><span class="en">Destination</span></td><td><span class="zh">混合方案：管理、業務及業務員績效報表遷到 Power BI / Fabric F64；監理報表、保戶對帳單及檔案共享介面保留在 PBIRS</span><span class="en">Hybrid: management, sales and agent performance reports to Power BI / Fabric F64; regulatory reports, policyholder statements and file share interfaces kept on PBIRS</span></td></tr>
+    <tr><td><span class="zh">遷移原因</span><span class="en">Driver</span></td><td><span class="zh">SSRS 2016 接近支援期結束；管理層需要新契約及繼續率的互動儀表板；IT 雲端優先策略</span><span class="en">SSRS 2016 nearing end of support; management wants interactive new-business and persistency dashboards; cloud-first IT strategy</span></td></tr>
+    <tr><td><span class="zh">團隊</span><span class="en">Team</span></td><td><span class="zh">7 人：1 專案經理、1 解決方案架構師、3 BI 開發人員、1 資料工程師、1 測試人員；客戶方：DBA、網路、資安及業務負責人</span><span class="en">7 people: 1 PM, 1 solution architect, 3 BI developers, 1 data engineer, 1 tester; client: DBA, network, infosec, business owners</span></td></tr>
+    <tr><td><span class="zh">結果</span><span class="en">Outcome</span></td><td><span class="zh">已遷移 300 份報表（230 份分頁報表 .rdl、70 份重建為 .pbix）；第 12 週起 SSRS 唯讀，第 14 週後 3 個月退役；重建 120 個訂閱（90 個原生 / Dynamic、30 個 Power Automate）</span><span class="en">300 reports migrated (230 paginated .rdl, 70 rebuilt as .pbix); SSRS read-only from week 12, decommissioned week 14 + 3 months; 120 subscriptions rebuilt (90 native/dynamic, 30 Power Automate)</span></td></tr>
+  </table>
+  <h3><span class="zh">項目關鍵數據</span><span class="en">Key project data</span></h3>
+  <table>
+    <tr><th><span class="zh">項目</span><span class="en">Item</span></th><th><span class="zh">數據</span><span class="en">Data</span></th></tr>
+    <tr><td><span class="zh">分級</span><span class="en">Grading</span></td><td><span class="zh">簡單 170・中等 80・複雜 50・重建 .pbix 70・淘汰 168（其餘為連結報表及重複報表，已合併）</span><span class="en">Simple 170 · Medium 80 · Complex 50 · Rebuild .pbix 70 · Retire 168 (remainder linked/duplicate reports, merged)</span></td></tr>
+    <tr><td><span class="zh">試跑</span><span class="en">Dry run</span></td><td><span class="zh">首次通過率 71%；失敗主因：保費及佣金計算自訂 DLL（15 份）、業務員層級過濾的 User!UserID（38 份）、繁體中文字型（14 份）</span><span class="en">71% first-run pass; failures: custom DLLs for premium/commission (15), User!UserID agent filtering (38), Traditional Chinese fonts (14)</span></td></tr>
+    <tr><td>Gateway</td><td><span class="zh">2 台叢集，每次查詢平均增加約 1.3 秒延遲</span><span class="en">2-node cluster, ~1.3s average added latency per query</span></td></tr>
+    <tr><td><span class="zh">後期才發現的缺口</span><span class="en">Gaps found late</span></td><td><span class="zh">24 個檔案共享訂閱（給薪資系統的佣金檔、給精算團隊的理賠 CSV）；4 個業務系統用 ReportViewer 嵌入報表（業務員入口網站、核心保單系統）；12 份月結快照報表</span><span class="en">24 file share subscriptions (commission files for payroll, claims CSVs for actuarial); 4 systems embedding via ReportViewer (agent portal, core policy system); 12 month-end snapshot reports</span></td></tr>
+    <tr><td><span class="zh">並行運行</span><span class="en">Parallel run</span></td><td><span class="zh">4 週；發現 8 處數字差異，主要由 UTC 時區及佣金計算四捨五入引起</span><span class="en">4 weeks; 8 mismatches, mainly UTC time zone and commission rounding</span></td></tr>
+  </table>
+  <div class="warn"><span class="zh">⚠️ 台灣金管會對保險業使用雲端及委外有相關規定，雲端部分的審批流程需與客戶合規團隊確認。</span><span class="en">⚠️ Taiwan's FSC regulates insurers' use of cloud and outsourcing; confirm the approval process for the cloud part with the client's compliance team.</span></div>
+  <h3><span class="zh">十大教訓一覽</span><span class="en">Top 10 lessons at a glance</span></h3>
+  <div class="grid">
+    <div class="card hl"><span class="zh"><b>1.</b> 先定目標格式（.rdl / .pbix），分開報價</span><span class="en"><b>1.</b> Decide target format (.rdl / .pbix); quote separately</span></div>
+    <div class="card hl"><span class="zh"><b>2.</b> 第一天延長執行紀錄保留</span><span class="en"><b>2.</b> Extend execution log retention on day one</span></div>
+    <div class="card hl"><span class="zh"><b>3.</b> 用分級數據報價，不憑感覺</span><span class="en"><b>3.</b> Quote from grading data</span></div>
+    <div class="card hl"><span class="zh"><b>4.</b> POC 先做最難的報表</span><span class="en"><b>4.</b> Pilot the hardest reports</span></div>
+    <div class="card hl"><span class="zh"><b>5.</b> 風險大多在報表以外</span><span class="en"><b>5.</b> Most risk sits outside the reports</span></div>
+    <div class="card hl"><span class="zh"><b>6.</b> 及早列出 SSRS 能做而新平台不能做的缺口</span><span class="en"><b>6.</b> List platform gaps early</span></div>
+    <div class="card hl"><span class="zh"><b>7.</b> 檔案共享派送和整合點最易漏</span><span class="en"><b>7.</b> File share delivery and integrations are missed most</span></div>
+    <div class="card hl"><span class="zh"><b>8.</b> 合規關鍵是數據經過和存放在哪裡</span><span class="en"><b>8.</b> Compliance = where data transits and is stored</span></div>
+    <div class="card hl"><span class="zh"><b>9.</b> Gateway 至少 2 台叢集</span><span class="en"><b>9.</b> Gateway: 2+ node cluster</span></div>
+    <div class="card hl"><span class="zh"><b>10.</b> 工具和離線安裝包要在開工前備妥</span><span class="en"><b>10.</b> Have tools and offline packages ready before kickoff</span></div>
+  </div>
+  <p class="note"><span class="zh">本頁為示例案例數據（台灣壽險公司，匿名），用於說明，並非實際客戶結果。</span><span class="en">Illustrative case data (anonymised Taiwan life insurer) for demonstration — not actual client results.</span></p>
+</section>
+
+<section class="slide" data-title-zh="總覽" data-title-en="Overview">
+  <div class="kicker">01</div>
+  <h2><span class="zh">經驗 1：先定每份報表的目標格式，再談遷移</span><span class="en">Lesson 1: Decide each report's target format before migrating</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">項目初期把「搬報表」當成單一工作，到中段才發現分析型報表需要重建 .pbix，工作量和時間表都要重估。</span><span class="en">Early on, 'moving reports' was treated as one workstream; mid-project we found analytical reports needed a .pbix rebuild, forcing a re-plan of effort and timeline.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">盤點時就為每份報表標記目標格式（.rdl 或 .pbix），兩條路徑分開估算和報價。</span><span class="en">Tag every report's target format (.rdl or .pbix) during inventory, and estimate and quote the two paths separately.</span></div></div>
+  <div class="lead"><span class="zh">先決定每份報表的目標格式：像素級、可列印的報表遷到 <b>Power BI 分頁報表（.rdl）</b>；分析型報表重建為 <b>互動式 Power BI 報表（.pbix）</b>。.rdl 可以用微軟官方工具自動遷移，.pbix 大多要人手重建。</span><span class="en">Decide the target format per report first: pixel-perfect, printable reports move to <b>Power BI paginated reports (.rdl)</b>; analytical reports are rebuilt as <b>interactive Power BI reports (.pbix)</b>. .rdl can be migrated with Microsoft tools; .pbix is largely a manual rebuild.</span></div>
+  <div class="grid">
+    <div class="card hl"><h3><span class="zh">A. .rdl 直接遷移</span><span class="en">A. Direct .rdl migration</span></h3><span class="zh">適用：監管報表、對帳單、發票式等固定格式、需列印或匯出的報表。<br>結果：每份 .rdl 成為 Power BI 分頁報表。<br><span class="tag t-low">工作量低</span></span><span class="en">For: regulatory reports, statements, invoice-style and other fixed-layout print/export reports.<br>Result: each .rdl becomes a Power BI paginated report.<br><span class="tag t-low">Low effort</span></span></div>
+    <div class="card hl"><h3><span class="zh">B. 重建為 .pbix</span><span class="en">B. Rebuild as .pbix</span></h3><span class="zh">適用：分析型、探索型報表。<br>做法：設計語義模型和 DAX 度量值，再用視覺化物件重建。<br><span class="tag t-high">工作量高</span></span><span class="en">For: analytical and exploratory reports.<br>Approach: design a semantic model and DAX measures, then rebuild with visuals.<br><span class="tag t-high">High effort</span></span></div>
+  </div>
+  <h3><span class="zh">官方工具</span><span class="en">Official tools</span></h3>
+  <table>
+    <tr><th><span class="zh">來源版本</span><span class="en">Source version</span></th><th><span class="zh">工具</span><span class="en">Tool</span></th></tr>
+    <tr><td>SSRS 2017+ / Power BI Report Server</td><td><span class="zh">報表伺服器門戶內建「發佈（Publish）」，可發佈單份報表或整個資料夾（SSRS 2017 或以後版本及 PBIRS 均支援，已按微軟文件確認）</span><span class="en">Built-in "Publish" in the portal — single report or whole folder (supported on SSRS 2017+ and PBIRS — confirmed in Microsoft docs)</span></td></tr>
+    <tr><td>SSRS 2012 – 2016</td><td><span class="zh">RDL Migration Tool（微軟開源，GitHub；現隨 Power BI Report Builder 提供）</span><span class="en">RDL Migration Tool (Microsoft open source; now shipped with Power BI Report Builder)</span></td></tr>
+    <tr><td><span class="zh">第三方</span><span class="en">Third-party</span></td><td><span class="zh">例如 Pulse Convert：掃描 RDL、盤點依賴、協助轉換到語義模型（效果數字來自供應商，未經獨立驗證）</span><span class="en">e.g. Pulse Convert: scans RDL, inventories dependencies, assists conversion (vendor-reported results, unverified)</span></td></tr>
+  </table>
+  <pre><code>RdlMigration &lt;ReportServerURL&gt; &lt;FolderPath&gt; &lt;WorkspaceName&gt; &lt;client-id&gt;</code></pre>
+</section>
+
+<!-- 2 RDL -->
+<section class="slide" data-title-zh="什麼是 RDL" data-title-en="What is RDL">
+  <div class="kicker">02</div>
+  <h2><span class="zh">經驗 2：先讀懂 RDL，才知道要搬甚麼</span><span class="en">Lesson 2: Understand RDL before you move it</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">很多風險（DLL、UserID、子報表、字型）都藏在 .rdl 的 XML 入面，業務用戶自己也不知道。</span><span class="en">Many risks (DLLs, UserID, subreports, fonts) were hidden inside the .rdl XML — unknown even to business users.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">直接解析 .rdl，不要只靠用戶描述報表。</span><span class="en">Parse the .rdl files directly; don't rely on user descriptions of reports.</span></div></div>
+  <div class="lead"><span class="zh">RDL = Report Definition Language（報表定義語言），是微軟定義的 XML 格式，用來描述報表的內容和版面。SSRS 報表就是存成 .rdl 檔案。</span><span class="en">RDL = Report Definition Language, a Microsoft XML format describing a report's content and layout. SSRS reports are stored as .rdl files.</span></div>
+  <div class="grid">
+    <div class="card"><h3><span class="zh">數據源</span><span class="en">Data Source</span></h3><span class="zh">連到哪個資料庫，例如 SQL Server</span><span class="en">Which database, e.g. SQL Server</span></div>
+    <div class="card"><h3><span class="zh">數據集</span><span class="en">Dataset</span></h3><span class="zh">SQL 查詢或預存程序</span><span class="en">SQL query or stored procedure</span></div>
+    <div class="card"><h3><span class="zh">參數</span><span class="en">Parameters</span></h3><span class="zh">用戶選擇的條件，例如日期、分行</span><span class="en">User criteria, e.g. date, branch</span></div>
+    <div class="card"><h3><span class="zh">版面</span><span class="en">Layout</span></h3><span class="zh">Tablix、矩陣、圖表、文字框、子報表、頁首頁尾</span><span class="en">Tablix, matrix, charts, text boxes, subreports, header/footer</span></div>
+    <div class="card"><h3><span class="zh">表達式</span><span class="en">Expressions</span></h3><span class="zh">用 VB.NET 寫的計算和格式邏輯</span><span class="en">Calculation/formatting logic in VB.NET</span></div>
+    <div class="card"><h3><span class="zh">編輯工具</span><span class="en">Authoring</span></h3><span class="zh">Power BI Report Builder（與 SSRS Report Builder 相似）</span><span class="en">Power BI Report Builder (similar to SSRS Report Builder)</span></div>
+  </div>
+</section>
+
+<!-- 3 Paginated vs PBIX -->
+<section class="slide" data-title-zh="分頁 vs .pbix" data-title-en="Paginated vs .pbix">
+  <div class="kicker">03</div>
+  <h2><span class="zh">經驗 3：分頁報表和互動報表不能互換，要分開規劃</span><span class="en">Lesson 3: Paginated and interactive reports are not interchangeable</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">用戶期望「搬到 Power BI 後自動變互動」，但 .rdl 遷移後仍然是分頁報表，造成期望落差。</span><span class="en">Users expected reports to 'become interactive' in Power BI, but migrated .rdl files remain paginated — an expectation gap.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">項目開始時向用戶示範兩種報表的分別，並在範圍文件寫清楚。</span><span class="en">Demo both report types to users at kickoff and state the difference in the scope document.</span></div></div>
+  <div class="lead"><span class="zh">分頁報表為「頁面」而設計，用來列印和匯出；.pbix 為「螢幕」而設計，用來探索和互動分析。</span><span class="en">Paginated reports are designed for the page — print and export. .pbix reports are designed for the screen — exploration and interaction.</span></div>
+  <table>
+    <tr><th><span class="zh">項目</span><span class="en">Item</span></th><th><span class="zh">分頁報表（.rdl）</span><span class="en">Paginated (.rdl)</span></th><th><span class="zh">互動報表（.pbix）</span><span class="en">Interactive (.pbix)</span></th></tr>
+    <tr><td><span class="zh">用途</span><span class="en">Use</span></td><td><span class="zh">發票、對帳單、監管報表、營運明細</span><span class="en">Invoices, statements, regulatory, operational detail</span></td><td><span class="zh">儀表板、即席分析、KPI 監控</span><span class="en">Dashboards, ad-hoc analysis, KPIs</span></td></tr>
+    <tr><td><span class="zh">製作工具</span><span class="en">Authoring</span></td><td>Power BI Report Builder</td><td>Power BI Desktop</td></tr>
+    <tr><td><span class="zh">版面</span><span class="en">Layout</span></td><td><span class="zh">固定分頁，有頁首、頁尾</span><span class="en">Fixed pages, header/footer</span></td><td><span class="zh">畫布式，按螢幕設計</span><span class="en">Canvas, screen-based</span></td></tr>
+    <tr><td><span class="zh">互動性</span><span class="en">Interactivity</span></td><td><span class="zh">只有參數，產生後是靜態的</span><span class="en">Parameters only; static once rendered</span></td><td><span class="zh">切片器、下鑽、交叉篩選、書籤</span><span class="en">Slicers, drill-down, cross-filter, bookmarks</span></td></tr>
+    <tr><td><span class="zh">數據</span><span class="en">Data</span></td><td><span class="zh">每次執行時直接查詢數據源</span><span class="en">Queries source each run</span></td><td><span class="zh">語義模型（Import / DirectQuery / Direct Lake）</span><span class="en">Semantic model (Import / DirectQuery / Direct Lake)</span></td></tr>
+    <tr><td><span class="zh">大量明細</span><span class="en">Large detail</span></td><td><span class="zh">可跨多頁顯示全部數據</span><span class="en">All rows across pages</span></td><td><span class="zh">視覺物件有顯示上限（約 3 萬行）</span><span class="en">Visual limits (~30K rows)</span></td></tr>
+    <tr><td><span class="zh">匯出</span><span class="en">Export</span></td><td><span class="zh">PDF、Excel、Word、CSV、XML，版面精準</span><span class="en">PDF, Excel, Word, CSV, XML — layout-exact</span></td><td><span class="zh">PDF 等同畫面截圖</span><span class="en">PDF is a screen snapshot</span></td></tr>
+    <tr><td><span class="zh">語言</span><span class="en">Language</span></td><td><span class="zh">表達式（VB.NET）</span><span class="en">Expressions (VB.NET)</span></td><td>DAX</td></tr>
+  </table>
+  <div class="grid">
+    <div class="card"><h3><span class="zh">重點注意</span><span class="en">Key points</span></h3><span class="zh">• 兩者不能互相轉換<br>• SSRS → .pbix 是重新設計，不是格式轉換<br>• 實務上常並用</span><span class="en">• Cannot be converted into each other<br>• SSRS → .pbix is a redesign<br>• Often used together</span></div>
+    <div class="card"><h3><span class="zh">授權</span><span class="en">Licensing</span></h3><span class="zh">• Fabric F64+ 容量：免費用戶可檢視<br>• F64 以下容量：檢視者需 Pro 或 PPU<br>• 發佈到共用工作區需 Pro 或 PPU<br>• 價格以微軟官方報價為準</span><span class="en">• Fabric F64+ capacity: free users can view<br>• Below F64: viewers need Pro or PPU<br>• Publishing to shared workspaces needs Pro or PPU<br>• Confirm pricing with Microsoft</span></div>
+  </div>
+</section>
+
+<!-- 4 Source & Destination -->
+<section class="slide" data-title-zh="來源與目的地" data-title-en="Source &amp; Destination">
+  <div class="kicker">04</div>
+  <h2><span class="zh">經驗 4：來源版本和目的地，決定了整條遷移路徑</span><span class="en">Lesson 4: Source version and destination determine the whole path</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">SSRS 版本、SA 和數據駐留要求未確認前，方案在 Fabric 和 PBIRS 之間反覆，浪費了設計時間。</span><span class="en">Until SSRS version, SA and residency were confirmed, the design swung between Fabric and PBIRS, wasting design time.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">第一週就確認版本、授權和駐留要求，再定目的地。</span><span class="en">Confirm version, licensing and residency in week 1, then lock the destination.</span></div></div>
+  <h3><span class="zh">來源</span><span class="en">Source</span></h3>
+  <table>
+    <tr><th><span class="zh">來源</span><span class="en">Source</span></th><th><span class="zh">→ Power BI 雲端</span><span class="en">→ Power BI Service</span></th><th><span class="zh">→ PBIRS（本地）</span><span class="en">→ PBIRS (on-prem)</span></th><th><span class="zh">備註</span><span class="en">Notes</span></th></tr>
+    <tr><td>SSRS 2008 / 2008 R2</td><td><span class="zh">不在官方雲端支援清單</span><span class="en">Not on official cloud list</span></td><td>✅</td><td><span class="zh">可先轉 PBIRS 或升級（推斷，需驗證）</span><span class="en">Move to PBIRS or upgrade first (inferred, verify)</span></td></tr>
+    <tr><td>SSRS 2012 / 2014 / 2016</td><td>✅</td><td>✅</td><td><span class="zh">用 RDL Migration Tool</span><span class="en">RDL Migration Tool</span></td></tr>
+    <tr><td>SSRS 2017 / 2019</td><td>✅</td><td>✅</td><td><span class="zh">門戶內建 Publish</span><span class="en">Built-in portal Publish</span></td></tr>
+    <tr><td>SSRS 2022</td><td>✅</td><td><span class="zh">✅ 需 PBIRS 2025 年 5 月或以後版本</span><span class="en">✅ PBIRS May 2025 or later</span></td><td><span class="zh">最後一個 SSRS 版本</span><span class="en">Last SSRS release</span></td></tr>
+    <tr><td><span class="zh">SharePoint 整合模式</span><span class="en">SharePoint-integrated</span></td><td>✅</td><td>✅</td><td><span class="zh">另有遷移步驟</span><span class="en">Separate procedure</span></td></tr>
+    <tr><td>Power BI Report Server</td><td>✅</td><td>—</td><td></td></tr>
+  </table>
+  <p class="note"><span class="zh">SQL Server 2025 不再推出 SSRS，本地報表服務整合到 Power BI Report Server（PBIRS）。</span><span class="en">SQL Server 2025 ships no new SSRS; on-prem reporting consolidates into Power BI Report Server (PBIRS).</span></p>
+  <h3><span class="zh">目的地</span><span class="en">Destination</span></h3>
+  <table>
+    <tr><th><span class="zh">目的地</span><span class="en">Destination</span></th><th><span class="zh">報表類型</span><span class="en">Report types</span></th><th><span class="zh">適合情況</span><span class="en">Best for</span></th><th><span class="zh">授權</span><span class="en">Licensing</span></th></tr>
+    <tr><td><b>A. Power BI / Fabric</b></td><td>.rdl + .pbix</td><td><span class="zh">雲端優先、統一治理</span><span class="en">Cloud-first, unified governance</span></td><td><span class="zh">Fabric F 容量（F64+ 免費檢視；F64 以下需 Pro）或 PPU；Premium P SKU 已停售；本地數據需 Gateway</span><span class="en">Fabric F capacity (F64+ free viewers; below F64 needs Pro) or PPU; Premium P SKU retired; gateway for on-prem data</span></td></tr>
+    <tr><td><b>B. PBIRS</b></td><td><span class="zh">.rdl + .pbix（SSRS 超集）</span><span class="en">.rdl + .pbix (SSRS superset)</span></td><td><span class="zh">數據須留本地、嚴格駐留（如金融保險業）</span><span class="en">On-prem data, strict residency (e.g. financial services / insurance)</span></td><td><span class="zh">SQL 2025 Enterprise / Standard 已包含；2022 或更早只限 Enterprise + SA</span><span class="en">Included in SQL 2025 Ent/Std; 2022 and earlier need Enterprise + SA</span></td></tr>
+    <tr><td><b>C. <span class="zh">留在 SSRS 2022</span><span class="en">Stay on SSRS 2022</span></b></td><td>.rdl</td><td><span class="zh">報表穩定，有明確退出日期</span><span class="en">Stable estate with dated exit</span></td><td><span class="zh">支援至 2033 年 1 月，無新功能</span><span class="en">Supported to Jan 2033, no new features</span></td></tr>
+    <tr><td><b>D. <span class="zh">混合</span><span class="en">Hybrid</span></b></td><td><span class="zh">本地 PBIRS + 雲端 Fabric</span><span class="en">PBIRS + Fabric</span></td><td><span class="zh">大多數企業的最終方案</span><span class="en">Where most organisations land</span></td><td><span class="zh">兩邊授權都要計</span><span class="en">Both licences apply</span></td></tr>
+  </table>
+  <h3><span class="zh">授權種類（PPU = Power BI Premium Per User）</span><span class="en">Licence types (PPU = Power BI Premium Per User)</span></h3>
+  <table>
+    <tr><th><span class="zh">授權</span><span class="en">Licence</span></th><th><span class="zh">類型</span><span class="en">Type</span></th><th><span class="zh">參考價 / 月</span><span class="en">Indicative / month</span></th><th><span class="zh">用途</span><span class="en">Use</span></th></tr>
+    <tr><td>Free</td><td><span class="zh">每用戶</span><span class="en">Per user</span></td><td>$0</td><td><span class="zh">只在 F64+ 容量工作區檢視</span><span class="en">View only in F64+ capacity workspaces</span></td></tr>
+    <tr><td>Pro</td><td><span class="zh">每用戶</span><span class="en">Per user</span></td><td><span class="zh">約 US$14</span><span class="en">~US$14</span></td><td><span class="zh">製作、發佈、分享；F64 以下檢視</span><span class="en">Create, publish, share; view below F64</span></td></tr>
+    <tr><td>PPU</td><td><span class="zh">每用戶</span><span class="en">Per user</span></td><td><span class="zh">約 US$24</span><span class="en">~US$24</span></td><td><span class="zh">Pro + Premium 功能；檢視者也要 PPU；不能運行 Lakehouse / Warehouse</span><span class="en">Pro + Premium features; viewers also need PPU; no Lakehouse/Warehouse</span></td></tr>
+    <tr><td>Fabric F SKU</td><td><span class="zh">每容量</span><span class="en">Per capacity</span></td><td><span class="zh">F2–F2048，按 CU 計價</span><span class="en">F2–F2048, by CU</span></td><td><span class="zh">組織共用；Power BI + Fabric 數據平台</span><span class="en">Org-wide; Power BI + Fabric data platform</span></td></tr>
+    <tr><td>Premium P SKU</td><td><span class="zh">每容量</span><span class="en">Per capacity</span></td><td>—</td><td><span class="zh">停售中，到期轉 F SKU（P1 → F64）</span><span class="en">Being retired; move to F SKU (P1 → F64)</span></td></tr>
+  </table>
+  <p class="note"><span class="zh">價格來自第三方資料（2026 年 6 月），報價前以微軟官方價格為準。</span><span class="en">Prices from third-party sources (June 2026); confirm with Microsoft before quoting.</span></p>
+</section>
+
+<!-- 5 Path methods -->
+<section class="slide" data-title-zh="遷移路徑方法" data-title-en="Path Methods">
+  <div class="kicker">05</div>
+  <h2><span class="zh">經驗 5：選對路徑，工作量可以相差好遠</span><span class="en">Lesson 5: The right path changes the effort dramatically</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">同一批報表，走 PBIRS 幾乎原樣搬，走雲端則要處理 Gateway、身份和訂閱。</span><span class="en">The same reports moved almost as-is to PBIRS, but going to the cloud meant handling gateway, identity and subscriptions.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">用路徑對照表向客戶解釋取捨，混合方案通常最務實。</span><span class="en">Use the path matrix to explain trade-offs to the client; a hybrid is usually most practical.</span></div></div>
+  <table>
+    <tr><th><span class="zh">路徑</span><span class="en">Path</span></th><th><span class="zh">方法 / 工具</span><span class="en">Method / Tool</span></th><th><span class="zh">難度</span><span class="en">Effort</span></th></tr>
+    <tr><td>SSRS 2017+ / PBIRS → Power BI Service</td><td><span class="zh">門戶內建 Publish</span><span class="en">Built-in portal Publish</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td><span class="zh">SSRS 2012–2016、SharePoint 模式 → Power BI Service</span><span class="en">SSRS 2012–2016, SharePoint mode → Power BI Service</span></td><td>RDL Migration Tool</td><td><span class="tag t-mid"><span class="zh">低至中</span><span class="en">Low–Med</span></span></td></tr>
+    <tr><td>SSRS 2008+ → PBIRS</td><td><span class="zh">沒有原地升級，要並排遷移：備份加密金鑰 → 備份及複製 ReportServer DB → 安裝 PBIRS → 連接已複製的 DB</span><span class="en">No in-place upgrade; side-by-side: back up encryption key → back up &amp; clone ReportServer DB → install PBIRS → connect to cloned DB</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td><span class="zh">任何來源 → .pbix（雲端）</span><span class="en">Any → .pbix (cloud)</span></td><td><span class="zh">Power BI Desktop 人手重建</span><span class="en">Manual rebuild in Power BI Desktop</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td><span class="zh">任何來源 → .pbix（PBIRS）</span><span class="en">Any → .pbix (PBIRS)</span></td><td><span class="zh">Power BI Desktop for Report Server 重建</span><span class="en">Rebuild in Power BI Desktop for Report Server</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+  </table>
+  <div class="card hl"><h3><span class="zh">保險客戶建議</span><span class="en">Recommendation for the insurance client</span></h3><span class="zh">1. 先確認：SSRS 版本和模式、SQL Server 版本和版本類型、有沒有 SA。<br>2. 數據駐留要求嚴格 → 先走 <b>B（PBIRS）</b>，風險低，報表大致可原樣搬。<br>3. 之後按報表分批搬到 <b>A（Fabric）</b>，即 D 混合路線。</span><span class="en">1. Confirm SSRS version/mode, SQL Server version/edition, SA status.<br>2. Strict residency → start with <b>B (PBIRS)</b>: low risk, reports mostly move as-is.<br>3. Then move reports in batches to <b>A (Fabric)</b> — hybrid path D.</span></div>
+</section>
+
+<!-- 6 Assessment tools -->
+<section class="slide" data-title-zh="互動遷移路徑選擇" data-title-en="Interactive Migration Advisor" data-new="1">
+<div class="kicker">27 <span class="badge-new">NEW</span></div>
+<h2><span class="zh">遷移路徑選擇器：來源版本 × 目的地</span><span class="en">Migration Route Advisor: Source × Destination</span></h2>
+<div class="lead"><span class="zh">選擇現有報表平台及目標平台，網站會即時顯示建議路徑、工具、前置條件、步驟和主要風險。這是售前初步建議，最終以盤點和 POC 結果為準。</span><span class="en">Choose the existing report platform and target platform to see the recommended route, tools, prerequisites, steps and risks. This is preliminary presales guidance, subject to inventory and POC validation.</span></div>
+<div class="grid">
+<div class="card"><h3><span class="zh">1. 來源版本</span><span class="en">1. Source version</span></h3><select id="routeSource" class="route-input"><option value="2008">SSRS 2008 / 2008 R2</option><option value="2012">SSRS 2012 / 2014 / 2016</option><option value="2017">SSRS 2017 / 2019</option><option value="2022" selected>SSRS 2022</option><option value="sharepoint">SSRS SharePoint integrated</option><option value="pbirs">Power BI Report Server (PBIRS)</option></select></div>
+<div class="card"><h3><span class="zh">2. 目的地</span><span class="en">2. Destination</span></h3><select id="routeDest" class="route-input"><option value="cloud" selected>A. Power BI Service / Fabric</option><option value="local">B. PBIRS (on-premises)</option><option value="stay">C. Stay on SSRS 2022</option><option value="hybrid">D. Hybrid (PBIRS + Fabric)</option></select></div>
+<div class="card"><h3><span class="zh">3. 報表類型</span><span class="en">3. Report objective</span></h3><select id="routeReport" class="route-input"><option value="rdl">Paginated .rdl (print/export)</option><option value="pbix">Interactive .pbix (analytics)</option><option value="both">Both .rdl + .pbix</option></select></div>
+<div class="card"><h3><span class="zh">4. 數據及整合限制</span><span class="en">4. Data / integration constraints</span></h3><label><input type="checkbox" id="routeRestricted"> <span class="zh">不允許數據／結果經過雲端</span><span class="en">No data or results may transit cloud</span></label><br><label><input type="checkbox" id="routeFileShare"> <span class="zh">需要保留檔案共享派送</span><span class="en">File share delivery must remain</span></label></div>
+</div>
+<div id="routeOutput" class="route-output" aria-live="polite"></div>
+<p class="note"><span class="zh">提示：PBIRS 的報表伺服器資料庫與 SSISDB 是不同用途。遷移報表不代表需要同步升級 SSIS。SSRS 2008 到雲端不在直接遷移官方支援範圍，應先做版本升級或個別驗證。</span><span class="en">Note: PBIRS report server databases and SSISDB serve different purposes. A report migration does not itself require an SSIS upgrade. SSRS 2008 is outside the documented direct cloud migration scope; upgrade or validate separately first.</span></p>
+</section>
+<section class="slide" data-title-zh="掃描與評估工具" data-title-en="Assessment Tools">
+  <div class="kicker">06</div>
+  <h2><span class="zh">經驗 6：評估工具要早用，執行紀錄保留要先延長</span><span class="en">Lesson 6: Use assessment tools early — extend log retention first</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">執行紀錄只有 60 天，季度和年度監管報表幾乎被列入淘汰清單。</span><span class="en">With only 60 days of execution logs, quarterly and annual regulatory reports nearly ended up on the retirement list.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">第一天就延長紀錄保留，淘汰前一定要業務方確認。</span><span class="en">Extend log retention on day one; never retire a report without business confirmation.</span></div></div>
+  <div class="lead"><span class="zh">三類工具配合使用：免費的 SQL 查詢、RDL XML 解析腳本、RDL Migration Tool 試跑。約 1 至 2 週可交出報表清單和分級表。</span><span class="en">Combine free SQL queries, an RDL XML parsing script and an RDL Migration Tool dry run. Inventory and grading sheet in about 1–2 weeks.</span></div>
+  <table>
+    <tr><th><span class="zh">工具</span><span class="en">Tool</span></th><th><span class="zh">用途</span><span class="en">Purpose</span></th><th><span class="zh">費用</span><span class="en">Cost</span></th></tr>
+    <tr><td><span class="zh">SQL 查詢 ReportServer DB</span><span class="en">SQL on ReportServer DB</span></td><td><span class="zh">報表、數據源、訂閱、權限、使用量</span><span class="en">Reports, data sources, subscriptions, permissions, usage</span></td><td><span class="zh">免費</span><span class="en">Free</span></td></tr>
+    <tr><td>ExecutionLog3</td><td><span class="zh">執行次數、輸出格式、各階段耗時</span><span class="en">Runs, formats, timing</span></td><td><span class="zh">免費</span><span class="en">Free</span></td></tr>
+    <tr><td><span class="zh">RDL XML 解析（Python / PowerShell）</span><span class="en">RDL XML parsing (Python / PowerShell)</span></td><td><span class="zh">逐份掃描複雜度和不相容功能</span><span class="en">Per-report complexity scan</span></td><td><span class="zh">免費（需寫腳本）</span><span class="en">Free (script)</span></td></tr>
+    <tr><td>RDL Migration Tool</td><td><span class="zh">檢查不支援的數據源和功能，輸出成功和失敗摘要</span><span class="en">Checks unsupported items; success/failure summary</span></td><td><span class="zh">免費</span><span class="en">Free</span></td></tr>
+    <tr><td>ReportingServicesTools (PowerShell)</td><td><span class="zh">批量讀取數據源類型</span><span class="en">Bulk-read data source types</span></td><td><span class="zh">免費</span><span class="en">Free</span></td></tr>
+    <tr><td><span class="zh">Pulse Convert 等第三方</span><span class="en">Pulse Convert etc.</span></td><td><span class="zh">解析 RDL 元數據，抽出 T-SQL 和表達式</span><span class="en">Parses RDL metadata</span></td><td><span class="zh">收費（未經驗證）</span><span class="en">Paid (unverified)</span></td></tr>
+  </table>
+  <div class="warn"><span class="zh">⚠️ 第一步：執行紀錄預設只保留 60 天。季度或年度監管報表可能被誤判為「沒人用」→ 即時調長 <code>ExecutionLogDaysKept</code>，或向客戶查詢這類報表的用途。</span><span class="en">⚠️ First: execution logs are kept 60 days by default. Quarterly/annual reports may look "unused" → extend <code>ExecutionLogDaysKept</code> now, or confirm with the client.</span></div>
+  <p class="note"><span class="zh">Azure Migrate 只評估 SQL Server 實例和資料庫，不分析報表內容。ReportServer DB 結構沒有官方文件，只可讀取，不要修改。</span><span class="en">Azure Migrate assesses SQL instances/databases only, not reports. The ReportServer DB schema is undocumented — read only.</span></p>
+</section>
+
+<!-- 7 SQL -->
+<section class="slide" data-title-zh="評估 SQL" data-title-en="Assessment SQL">
+  <div class="kicker">07</div>
+  <h2><span class="zh">經驗 7：ReportServer 資料庫是最可靠的盤點來源</span><span class="en">Lesson 7: The ReportServer database is the most reliable inventory source</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">客戶提供的報表清單不完整，訂閱和權限資料更是沒有記錄。</span><span class="en">The client's report list was incomplete, with no record of subscriptions or permissions.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">用 SQL 直接從 ReportServer 資料庫取清單、使用量、訂閱和權限。</span><span class="en">Pull inventory, usage, subscriptions and permissions straight from the ReportServer DB with SQL.</span></div></div>
+  <h3><span class="zh">1. 報表清單（Type 4 連結報表在 Power BI 不支援）</span><span class="en">1. Inventory (Type 4 linked reports unsupported in Power BI)</span></h3>
+<pre><code>SELECT c.Path, c.Name,
+  CASE c.Type WHEN 2 THEN 'Report' WHEN 4 THEN 'Linked Report'
+              WHEN 5 THEN 'Data Source' WHEN 8 THEN 'Shared Dataset' END AS ItemType,
+  c.CreationDate, c.ModifiedDate, u.UserName AS ModifiedBy
+FROM ReportServer.dbo.Catalog c
+JOIN ReportServer.dbo.Users u ON c.ModifiedByID = u.UserID
+WHERE c.Type IN (2,4,5,8);</code></pre>
+  <h3><span class="zh">2. 使用量</span><span class="en">2. Usage</span></h3>
+<pre><code>SELECT ItemPath, COUNT(*) AS Runs, COUNT(DISTINCT UserName) AS Users,
+  SUM(CASE WHEN RequestType='Subscription' THEN 1 ELSE 0 END) AS SubRuns,
+  MAX(TimeStart) AS LastRun,
+  AVG(TimeDataRetrieval+TimeProcessing+TimeRendering) AS AvgMs,
+  MAX([RowCount]) AS MaxRows
+FROM ReportServer.dbo.ExecutionLog3
+GROUP BY ItemPath;</code></pre>
+  <h3><span class="zh">3. 數據源與訂閱（DataSettings 不為空 = 數據驅動訂閱）</span><span class="en">3. Data sources &amp; subscriptions (DataSettings not null = data-driven)</span></h3>
+<pre><code>SELECT c.Path, ds.Name, ds.Extension, ds.Link AS SharedDSRef
+FROM ReportServer.dbo.DataSource ds JOIN ReportServer.dbo.Catalog c ON ds.ItemID = c.ItemID;
+
+SELECT c.Path, s.Description, s.DeliveryExtension, s.LastStatus, s.LastRunTime,
+  CASE WHEN s.DataSettings IS NULL THEN 'Standard' ELSE 'Data-driven' END AS SubType
+FROM ReportServer.dbo.Subscriptions s JOIN ReportServer.dbo.Catalog c ON s.Report_OID = c.ItemID;</code></pre>
+  <h3><span class="zh">4. 權限</span><span class="en">4. Permissions</span></h3>
+<pre><code>SELECT c.Path, u.UserName, r.RoleName
+FROM ReportServer.dbo.PolicyUserRole p
+JOIN ReportServer.dbo.Users u ON p.UserID = u.UserID
+JOIN ReportServer.dbo.Roles r ON p.RoleID = r.RoleID
+JOIN ReportServer.dbo.Catalog c ON p.PolicyID = c.PolicyID;</code></pre>
+</section>
+
+<!-- 8 RDL scan -->
+<section class="slide" data-title-zh="RDL 掃描與分級" data-title-en="RDL Scan &amp; Grading">
+  <div class="kicker">08</div>
+  <h2><span class="zh">經驗 8：用分級數據報價，不要憑感覺估算</span><span class="en">Lesson 8: Quote from grading data, not gut feel</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">初期按「報表數量 × 平均工時」報價，低估了複雜報表的工作量。</span><span class="en">An early 'report count × average effort' estimate underestimated complex reports.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">先掃描和試跑，按簡單、中等、複雜分級，再按等級計工時。</span><span class="en">Scan and dry-run first, grade simple/medium/complex, then estimate by grade.</span></div></div>
+  <p><span class="zh">匯出 XML：</span><span class="en">Export XML:</span> <code>CONVERT(xml, CONVERT(varbinary(max), Content))</code></p>
+  <table>
+    <tr><th><span class="zh">檢查項目</span><span class="en">Check</span></th><th><span class="zh">XML 標記</span><span class="en">XML element</span></th><th><span class="zh">為什麼重要</span><span class="en">Why it matters</span></th></tr>
+    <tr><td><span class="zh">自訂組件</span><span class="en">Custom assemblies</span></td><td><code>&lt;CodeModules&gt;</code></td><td><span class="zh">外部 DLL 不支援</span><span class="en">External DLLs unsupported</span></td></tr>
+    <tr><td><span class="zh">內嵌代碼</span><span class="en">Embedded code</span></td><td><code>&lt;Code&gt;</code></td><td><span class="zh">支援，但要測試</span><span class="en">Supported, test it</span></td></tr>
+    <tr><td><span class="zh">使用者 / 時間函數</span><span class="en">User / time functions</span></td><td><code>User!UserID</code>, <code>Globals!ExecutionTime</code></td><td><span class="zh">遷移後變成 UPN 和 UTC</span><span class="en">Become UPN and UTC</span></td></tr>
+    <tr><td><span class="zh">子報表</span><span class="en">Subreports</span></td><td><code>&lt;Subreport&gt;</code></td><td><span class="zh">複雜度和效能</span><span class="en">Complexity, performance</span></td></tr>
+    <tr><td><span class="zh">參數 / 連鎖參數</span><span class="en">Parameters / cascading</span></td><td><code>&lt;ReportParameter&gt;</code></td><td><span class="zh">連鎖參數按順序執行</span><span class="en">Cascading runs sequentially</span></td></tr>
+    <tr><td><span class="zh">數據集 / Tablix 數量</span><span class="en">Dataset / Tablix count</span></td><td><code>&lt;DataSet&gt;</code>, <code>&lt;Tablix&gt;</code></td><td><span class="zh">複雜度指標</span><span class="en">Complexity indicator</span></td></tr>
+    <tr><td><span class="zh">報表間連結</span><span class="en">Report links</span></td><td><code>&lt;Drillthrough&gt;</code>, <code>&lt;Hyperlink&gt;</code></td><td><span class="zh">寫死路徑會失效</span><span class="en">Hard-coded paths break</span></td></tr>
+    <tr><td><span class="zh">字型</span><span class="en">Fonts</span></td><td><code>&lt;FontFamily&gt;</code></td><td><span class="zh">中文 PDF 渲染風險</span><span class="en">Chinese PDF risk</span></td></tr>
+    <tr><td><span class="zh">地圖 / 自訂項目</span><span class="en">Maps / custom items</span></td><td><code>&lt;Map&gt;</code>, <code>&lt;CustomReportItem&gt;</code></td><td><span class="zh">可能不相容</span><span class="en">May be incompatible</span></td></tr>
+  </table>
+  <p><span class="zh"><b>試跑：</b>發佈全部報表到沙盒工作區，讀 <code>ConversionLog.txt</code>，得到「可直接遷移」和「需要修改」兩份清單。</span><span class="en"><b>Dry run:</b> publish all reports to a sandbox workspace, read <code>ConversionLog.txt</code> → "as-is" and "needs fixes" lists.</span></p>
+  <table>
+    <tr><th><span class="zh">等級</span><span class="en">Grade</span></th><th><span class="zh">條件</span><span class="en">Criteria</span></th><th><span class="zh">目標</span><span class="en">Target</span></th></tr>
+    <tr><td><span class="zh">淘汰</span><span class="en">Retire</span></td><td><span class="zh">一年內 0 次執行，業務方確認不需要</span><span class="en">0 runs in a year, business confirms</span></td><td><span class="zh">不遷移</span><span class="en">Not migrated</span></td></tr>
+    <tr><td><span class="tag t-low"><span class="zh">簡單</span><span class="en">Simple</span></span></td><td><span class="zh">試跑成功，沒有子報表和自訂代碼，參數少於 3 個</span><span class="en">Dry run OK, no subreports/code, &lt;3 params</span></td><td><span class="zh">分頁報表</span><span class="en">Paginated</span></td></tr>
+    <tr><td><span class="tag t-mid"><span class="zh">中等</span><span class="en">Medium</span></span></td><td><span class="zh">子報表、連鎖參數、內嵌代碼或 UserID 邏輯</span><span class="en">Subreports, cascading params, code or UserID logic</span></td><td><span class="zh">分頁報表，需修改</span><span class="en">Paginated, fixes</span></td></tr>
+    <tr><td><span class="tag t-high"><span class="zh">複雜</span><span class="en">Complex</span></span></td><td><span class="zh">有 DLL、試跑失敗，或報表很大很慢</span><span class="en">DLLs, dry-run failure, very large/slow</span></td><td><span class="zh">分頁報表，需重構</span><span class="en">Paginated, refactor</span></td></tr>
+    <tr><td><span class="zh">重建</span><span class="en">Rebuild</span></td><td><span class="zh">分析型、互動需求高</span><span class="en">Analytical, interactive</span></td><td>.pbix</td></tr>
+  </table>
+  <p class="note"><span class="zh">交付物：一個 Excel，每份報表一行（路徑、擁有者、執行次數、最後執行、用戶數、數據源、訂閱類型、風險旗標、試跑結果、分級、目標格式、預估工時）。工時在 POC 後才校準。</span><span class="en">Deliverable: one Excel, one row per report (path, owner, runs, last run, users, data source, subscription type, risk flags, dry-run result, grade, target, effort). Effort calibrated after POC.</span></p>
+</section>
+
+<!-- 9 Steps -->
+<section class="slide" data-title-zh="端到端步驟" data-title-en="End-to-End Steps">
+  <div class="kicker">09</div>
+  <h2><span class="zh">經驗 9：分階段推行，每階段都要有出口條件</span><span class="en">Lesson 9: Phase the work and set exit criteria per phase</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">沒有明確出口條件時，UAT 和切換不斷延後。</span><span class="en">Without clear exit criteria, UAT and cutover kept slipping.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">每階段定義交付物和簽收人，未達標不進入下一階段。</span><span class="en">Define deliverables and sign-off owners per phase; don't proceed until met.</span></div></div>
+  <div class="timeline">
+    <div class="phase"><b>0</b><span class="zh">前置準備</span><span class="en">Prerequisites</span></div>
+    <div class="phase"><b>1</b><span class="zh">盤點分級</span><span class="en">Inventory</span></div>
+    <div class="phase"><b>2</b><span class="zh">架構設計</span><span class="en">Design</span></div>
+    <div class="phase"><b>3</b><span class="zh">平台搭建</span><span class="en">Platform</span></div>
+    <div class="phase"><b>4</b><span class="zh">遷移 / 重建</span><span class="en">Migrate</span></div>
+    <div class="phase"><b>5</b><span class="zh">訂閱發佈</span><span class="en">Distribution</span></div>
+    <div class="phase"><b>6</b><span class="zh">驗證 UAT</span><span class="en">Validate</span></div>
+    <div class="phase"><b>7</b><span class="zh">上線退役</span><span class="en">Cutover</span></div>
+  </div>
+  <table>
+    <tr><th><span class="zh">階段</span><span class="en">Phase</span></th><th><span class="zh">步驟</span><span class="en">Steps</span></th><th><span class="zh">交付物 / 重點</span><span class="en">Deliverable / Focus</span></th></tr>
+    <tr><td><b>0</b></td><td><span class="zh">確認 SSRS 版本（2012–2022）；Pro / PPU 授權；決定 Fabric F 容量或 PPU</span><span class="en">Confirm SSRS version (2012–2022); Pro/PPU; choose Fabric F capacity or PPU</span></td><td><span class="zh">遷移期間 SSRS 可繼續運行，毋須停機</span><span class="en">SSRS keeps running — no downtime</span></td></tr>
+    <tr><td><b>1</b></td><td><span class="zh">匯出清單；淘汰合併；掃描不相容項目；分級並決定目標格式</span><span class="en">Export inventory; retire; scan incompatibilities; grade and pick target</span></td><td><span class="zh">報表清單和分級表</span><span class="en">Inventory &amp; grading sheet</span></td></tr>
+    <tr><td><b>2</b></td><td><span class="zh">工作區（Dev / Test / Prod）；Gateway 叢集 HA；資料夾權限 → 工作區角色 / App / RLS；.pbix 星型模型與 DAX</span><span class="en">Workspaces (Dev/Test/Prod); gateway HA; folder security → roles/App/RLS; star schema &amp; DAX</span></td><td><span class="zh">架構設計文件</span><span class="en">Architecture design</span></td></tr>
+    <tr><td><b>3</b></td><td><span class="zh">安裝 Gateway、連接和憑證；建立工作區，設定容量、權限、Sensitivity Label、審計日誌</span><span class="en">Install gateway, connections, credentials; workspaces with capacity, permissions, labels, audit</span></td><td><span class="zh">可用的目標平台</span><span class="en">Ready platform</span></td></tr>
+    <tr><td><b>4a</b></td><td><span class="zh">Publish 或 RDL Migration Tool 遷移；檢查結果；<b>人手</b>綁定 Gateway 和憑證；用 Report Builder 修正失敗報表</span><span class="en">Migrate via Publish or tool; review; <b>manually</b> bind gateway and credentials; fix in Report Builder</span></td><td><span class="zh">分頁報表上線</span><span class="en">Paginated live</span></td></tr>
+    <tr><td><b>4b</b></td><td><span class="zh">數據 → 語義模型 / DAX → 視覺化 → RLS；子報表改用 drill-through 或書籤</span><span class="en">Data → model/DAX → visuals → RLS; subreports → drill-through or bookmarks</span></td><td><span class="zh">.pbix 報表</span><span class="en">.pbix reports</span></td></tr>
+    <tr><td><b>5</b></td><td><span class="zh">重建訂閱：數據驅動訂閱優先用原生 <b>Dynamic per-recipient subscription</b>；檔案共享和複雜派送用 Power Automate；用 Power BI App 發佈</span><span class="en">Rebuild subscriptions: data-driven → native <b>dynamic per-recipient subscription</b> first; file share and complex delivery via Power Automate; distribute via App</span></td><td><span class="zh">訂閱對照表</span><span class="en">Subscription mapping</span></td></tr>
+    <tr><td><b>6</b></td><td><span class="zh">數字比對；PDF / Excel 版面和中文字型比對；真實帳號測試 RLS；效能測試；UAT 簽收</span><span class="en">Numbers; PDF/Excel &amp; Chinese font checks; RLS with real accounts; performance; UAT sign-off</span></td><td><span class="zh">UAT 簽收</span><span class="en">UAT sign-off</span></td></tr>
+    <tr><td><b>7</b></td><td><span class="zh">並行運行 2–4 週（凍結 SSRS 變更）；培訓和切換；SSRS 設唯讀，保留期後關機</span><span class="en">Parallel run 2–4 weeks (freeze changes); training, cutover; SSRS read-only, then decommission</span></td><td><span class="zh">退役 SSRS</span><span class="en">SSRS retired</span></td></tr>
+  </table>
+</section>
+
+<!-- 10 Risks -->
+<section class="slide" data-title-zh="風險" data-title-en="Risks">
+  <div class="kicker">10</div>
+  <h2><span class="zh">經驗 10：最大的風險大多在報表以外</span><span class="en">Lesson 10: The biggest risks sit outside the reports</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">報表本身遷移順利，問題卻出在 Gateway、身份（UPN）、時區和訂閱。</span><span class="en">Reports migrated smoothly; problems came from the gateway, identity (UPN), time zones and subscriptions.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">風險清單要涵蓋連接、身份、整合和派送，不只報表功能。</span><span class="en">Cover connectivity, identity, integration and delivery in the risk register — not just report features.</span></div></div>
+  <table>
+    <tr><th>#</th><th><span class="zh">風險</span><span class="en">Risk</span></th><th><span class="zh">影響</span><span class="en">Impact</span></th><th><span class="zh">應對</span><span class="en">Mitigation</span></th></tr>
+    <tr><td>1</td><td><span class="zh">不支援功能：連結報表、自訂字型、外部 DLL</span><span class="en">Unsupported: linked reports, custom fonts, external DLLs</span></td><td><span class="tag t-high"><span class="zh">無法發佈</span><span class="en">Publish fails</span></span></td><td><span class="zh">盤點時掃描；DLL 邏輯改為內嵌代碼或移到 SQL</span><span class="en">Scan early; move DLL logic to code or SQL</span></td></tr>
+    <tr><td>2</td><td><span class="zh">Gateway 和憑證要人手設定</span><span class="en">Gateway &amp; credentials are manual</span></td><td><span class="tag t-high"><span class="zh">報表無法執行</span><span class="en">Reports won't run</span></span></td><td><span class="zh">預建 Gateway 叢集；統一服務帳號</span><span class="en">Pre-build cluster; service accounts</span></td></tr>
+    <tr><td>3</td><td><span class="zh">UserID 變 UPN；ExecutionTime 變 UTC</span><span class="en">UserID → UPN; ExecutionTime → UTC</span></td><td><span class="tag t-high"><span class="zh">過濾失效、時間差 8 小時</span><span class="en">Broken filters, 8-hour shift</span></span></td><td><span class="zh">搜尋表達式；UPN 對照表；轉換時區</span><span class="en">Find expressions; UPN mapping; timezone fix</span></td></tr>
+    <tr><td>4</td><td><span class="zh">中文 PDF 輸出</span><span class="en">Chinese PDF output</span></td><td><span class="tag t-mid"><span class="zh">顯示錯誤、走位</span><span class="en">Garbled, layout shift</span></span></td><td><span class="zh">PDF 比對；改用雲端支援的字型</span><span class="en">PDF comparison; supported fonts</span></td></tr>
+    <tr><td>5</td><td><span class="zh">效能：沒有數據集快取；連鎖參數按順序執行</span><span class="en">No dataset caching; cascading params sequential</span></td><td><span class="tag t-mid"><span class="zh">變慢或逾時</span><span class="en">Slow / timeouts</span></span></td><td><span class="zh">彙總和篩選推回 SQL；簡化參數</span><span class="en">Push logic to SQL; simplify params</span></td></tr>
+    <tr><td>6</td><td><span class="zh">數據驅動訂閱：原生 Dynamic subscription 有上限（例如收件人數、逾時）</span><span class="en">Data-driven subscriptions: native dynamic subscription has limits (e.g. recipients, timeout)</span></td><td><span class="tag t-mid"><span class="zh">定期郵件中斷</span><span class="en">Emails stop</span></span></td><td><span class="zh">優先用 Dynamic subscription；超出上限才拆分或用 Power Automate；逐條測試</span><span class="en">Use dynamic subscription first; split or use Power Automate beyond limits; test each</span></td></tr>
+    <tr><td>7</td><td><span class="zh">安全模型改變</span><span class="en">Security model change</span></td><td><span class="tag t-high"><span class="zh">權限過大或過小</span><span class="en">Over/under-permission</span></span></td><td><span class="zh">權限對應表；真實帳號測試</span><span class="en">Mapping; real-account tests</span></td></tr>
+    <tr><td>8</td><td><span class="zh">低估 .pbix 重建工作量</span><span class="en">Underestimated .pbix effort</span></td><td><span class="tag t-high"><span class="zh">超時超預算</span><span class="en">Overrun</span></span></td><td><span class="zh">POC 估算；.rdl 和 .pbix 分開報價</span><span class="en">POC estimates; quote separately</span></td></tr>
+    <tr><td>9</td><td><span class="zh">數字不一致</span><span class="en">Number mismatches</span></td><td><span class="tag t-mid"><span class="zh">用戶不信任</span><span class="en">Loss of trust</span></span></td><td><span class="zh">並行運行，自動化比對</span><span class="en">Parallel run, automated reconciliation</span></td></tr>
+    <tr><td>10</td><td><span class="zh">授權和容量成本</span><span class="en">Licensing &amp; capacity cost</span></td><td><span class="tag t-mid"><span class="zh">超出預算</span><span class="en">Over budget</span></span></td><td><span class="zh">早期定方案；向微軟確認價格</span><span class="en">Decide early; confirm pricing</span></td></tr>
+    <tr><td>11</td><td><span class="zh">合規：駐留、審計、數據出境（推斷，需確認）</span><span class="en">Compliance: residency, audit, egress (inferred)</span></td><td><span class="tag t-high"><span class="zh">項目被阻擋</span><span class="en">Project blocked</span></span></td><td><span class="zh">及早與客戶安全及合規團隊確認</span><span class="en">Engage security &amp; compliance early</span></td></tr>
+    <tr><td>12</td><td><span class="zh">用戶接受度</span><span class="en">User adoption</span></td><td><span class="tag t-low"><span class="zh">繼續用 SSRS</span><span class="en">Users cling to SSRS</span></span></td><td><span class="zh">培訓；明確退役日期</span><span class="en">Training; firm retirement date</span></td></tr>
+  </table>
+</section>
+
+<!-- 11 Issues & lessons -->
+<section class="slide" data-title-zh="常見問題與經驗" data-title-en="Issues &amp; Lessons">
+  <div class="kicker">11</div>
+  <h2><span class="zh">經驗 11：實戰中遇到的問題與處理</span><span class="en">Lesson 11: Real issues we hit and how we handled them</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">以下每一項都是項目中實際要處理的問題，大部分在盤點時沒有被發現。</span><span class="en">Each item below had to be handled in the project; most were not found during inventory.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">把這些問題變成盤點和問卷的固定檢查項。</span><span class="en">Turn these issues into standard checks in the inventory and questionnaire.</span></div></div>
+  <div class="lead"><span class="zh">這些問題大多出在「報表以外」：連接、身份、整合點和用戶習慣。</span><span class="en">Most problems sat outside the reports themselves: connectivity, identity, integrations and user habits.</span></div>
+  <table>
+    <tr><th><span class="zh">問題</span><span class="en">Issue</span></th><th><span class="zh">現象</span><span class="en">Symptom</span></th><th><span class="zh">處理方法</span><span class="en">How to handle</span></th></tr>
+    <tr><td><span class="zh">Windows 整合驗證 / Kerberos 雙跳</span><span class="en">Windows auth / Kerberos double-hop</span></td><td><span class="zh">原本用用戶自己的帳號查數據，遷移後連不上或數據不同</span><span class="en">Reports queried as the end user; after migration they fail or return different data</span></td><td><span class="zh">Gateway 設定 Kerberos SSO，或改用服務帳號 + RLS</span><span class="en">Gateway Kerberos SSO, or service account + RLS</span></td></tr>
+    <tr><td><span class="zh">報表間連結</span><span class="en">Report-to-report links</span></td><td><span class="zh">寫死伺服器路徑，遷移後失效</span><span class="en">Hard-coded server paths break</span></td><td><span class="zh">掃描 Drillthrough / Hyperlink 並改路徑</span><span class="en">Scan Drillthrough / Hyperlink and repoint</span></td></tr>
+    <tr><td><span class="zh">外部系統直接呼叫 SSRS</span><span class="en">External apps calling SSRS</span></td><td><span class="zh">業務系統用 URL Access 或 ReportViewer 嵌入報表，遷移後斷開</span><span class="en">Business apps embed via URL Access or ReportViewer and break</span></td><td><span class="zh">從 IIS / 防火牆日誌找出呼叫者；改用 Power BI Embedded 或 REST API 匯出</span><span class="en">Find callers in logs; use Power BI Embedded or REST export API</span></td></tr>
+    <tr><td><span class="zh">快照、歷史、快取</span><span class="en">Snapshots, history, caching</span></td><td><span class="zh">月結快照報表在雲端沒有對等功能</span><span class="en">Month-end snapshots have no direct equivalent</span></td><td><span class="zh">把快照數據落地到資料表，報表改查歷史表</span><span class="en">Persist snapshot data in tables</span></td></tr>
+    <tr><td><span class="zh">共用數據集變成內嵌</span><span class="en">Shared datasets become embedded</span></td><td><span class="zh">同一查詢被複製到幾十份報表，日後維護困難</span><span class="en">One query copied into dozens of reports</span></td><td><span class="zh">把邏輯集中到 SQL 視圖或預存程序</span><span class="en">Centralise in SQL views / procedures</span></td></tr>
+    <tr><td><span class="zh">匯出格式差異</span><span class="en">Export differences</span></td><td><span class="zh">Excel 合併儲存格、分頁、中文字型、PDF 版面有細微差異</span><span class="en">Merged cells, page breaks, fonts, PDF layout differ</span></td><td><span class="zh">監管和對外報表逐份比對匯出</span><span class="en">Compare exports for regulatory/external reports</span></td></tr>
+    <tr><td><span class="zh">用戶身份不同步</span><span class="en">Identity not synced</span></td><td><span class="zh">AD 帳號未同步到 Entra ID，或 UPN 與郵件不一致</span><span class="en">AD not synced to Entra ID, or UPN ≠ email</span></td><td><span class="zh">遷移前核對 Entra Connect 範圍和 UPN</span><span class="en">Verify Entra Connect scope and UPNs</span></td></tr>
+    <tr><td><span class="zh">網絡和防火牆</span><span class="en">Network &amp; firewall</span></td><td><span class="zh">Gateway 對外連線被防火牆或代理阻擋</span><span class="en">Gateway outbound blocked by firewall/proxy</span></td><td><span class="zh">及早提交對外連線白名單申請</span><span class="en">Raise allow-list requests early</span></td></tr>
+  </table>
+  <h3><span class="zh">經驗分享</span><span class="en">Lessons learned</span></h3>
+  <div class="grid">
+    <div class="card"><h3>1</h3><span class="zh"><b>不要整批搬。</b>先淘汰，再遷移；沒有擁有者的報表不遷移。</span><span class="en"><b>Don't lift-and-shift everything.</b> Retire first; no owner, no migration.</span></div>
+    <div class="card"><h3>2</h3><span class="zh"><b>POC 選最難的報表。</b>簡單報表證明不了任何事。</span><span class="en"><b>Pilot the hardest reports.</b> Simple ones prove nothing.</span></div>
+    <div class="card"><h3>3</h3><span class="zh"><b>每份報表要有業務擁有者簽收</b>，否則 UAT 完成不了。</span><span class="en"><b>Every report needs an owner to sign off</b>, or UAT never ends.</span></div>
+    <div class="card"><h3>4</h3><span class="zh"><b>凍結變更。</b>遷移期間 SSRS 的修改要登記並同步。</span><span class="en"><b>Freeze changes.</b> Log and replicate any SSRS change.</span></div>
+    <div class="card"><h3>5</h3><span class="zh"><b>訂閱和整合點最易漏。</b>不在報表清單上，卻是用戶最先投訴的地方。</span><span class="en"><b>Subscriptions and integrations are missed most</b> — and generate the first complaints.</span></div>
+    <div class="card"><h3>6</h3><span class="zh"><b>保留 SSRS 唯讀一段時間</b>，審計或查舊數時用。</span><span class="en"><b>Keep SSRS read-only for a while</b> for audits and history.</span></div>
+  </div>
+</section>
+
+<!-- 12 Tools -->
+<section class="slide" data-title-zh="遷移工具總表" data-title-en="Tool Catalogue">
+  <div class="kicker">12</div>
+  <h2><span class="zh">經驗 12：要用工具組合，沒有一個工具可以包辦</span><span class="en">Lesson 12: Use a toolkit — no single tool does it all</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">單靠遷移工具只解決發佈，盤點、修正、派送和監控都要其他工具。</span><span class="en">Migration tools only handle publishing; inventory, fixes, delivery and monitoring need other tools.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">按階段準備工具清單，並預先安排授權和權限。</span><span class="en">Prepare the toolkit per phase and arrange licences and permissions in advance.</span></div></div>
+  <table>
+    <tr><th><span class="zh">階段</span><span class="en">Stage</span></th><th><span class="zh">工具</span><span class="en">Tool</span></th><th><span class="zh">用途</span><span class="en">Purpose</span></th><th><span class="zh">來源</span><span class="en">Source</span></th></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">盤點評估</span><span class="en">Discover &amp; assess</span></td></tr>
+    <tr><td></td><td><span class="zh">SSMS + ReportServer DB 查詢</span><span class="en">SSMS + ReportServer DB queries</span></td><td><span class="zh">清單、使用量、訂閱、權限</span><span class="en">Inventory, usage, subscriptions, permissions</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>ReportingServicesTools (PowerShell)</td><td><span class="zh">批量匯出 .rdl、讀取數據源</span><span class="en">Bulk export .rdl, read data sources</span></td><td><span class="zh">微軟開源</span><span class="en">Microsoft open source</span></td></tr>
+    <tr><td></td><td><span class="zh">RDL XML 解析腳本</span><span class="en">RDL XML parsing script</span></td><td><span class="zh">複雜度和風險旗標</span><span class="en">Complexity and risk flags</span></td><td><span class="zh">自建</span><span class="en">Custom</span></td></tr>
+    <tr><td></td><td>Pulse Convert <span class="zh">等</span><span class="en">etc.</span></td><td><span class="zh">RDL 元數據分析、協助轉換</span><span class="en">RDL metadata analysis, conversion help</span></td><td><span class="zh">第三方（未驗證）</span><span class="en">Third party (unverified)</span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">遷移 .rdl</span><span class="en">Migrate .rdl</span></td></tr>
+    <tr><td></td><td><span class="zh">門戶 Publish</span><span class="en">Portal Publish</span></td><td><span class="zh">SSRS 2017+ / PBIRS → Power BI</span><span class="en">SSRS 2017+ / PBIRS → Power BI</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>RDL Migration Tool</td><td>SSRS 2012–2016 / SharePoint → Power BI</td><td><span class="zh">微軟開源</span><span class="en">Microsoft open source</span></td></tr>
+    <tr><td></td><td><span class="zh">Report Server 設定管理員 / rskeymgmt</span><span class="en">Report Server Configuration Manager / rskeymgmt</span></td><td><span class="zh">備份加密金鑰（遷到 PBIRS 時用）</span><span class="en">Back up encryption key (PBIRS move)</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>Power BI Report Builder</td><td><span class="zh">修改和重新發佈分頁報表</span><span class="en">Fix and republish paginated reports</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">重建 .pbix</span><span class="en">Rebuild .pbix</span></td></tr>
+    <tr><td></td><td>Power BI Desktop / Desktop for Report Server</td><td><span class="zh">模型和報表製作</span><span class="en">Model and report authoring</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>Tabular Editor</td><td><span class="zh">批量編輯模型和 DAX</span><span class="en">Bulk model / DAX editing</span></td><td><span class="zh">第三方 / 社群</span><span class="en">Third party / community</span></td></tr>
+    <tr><td></td><td>DAX Studio</td><td><span class="zh">DAX 效能調校</span><span class="en">DAX performance tuning</span></td><td><span class="zh">社群</span><span class="en">Community</span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">平台與發佈</span><span class="en">Platform &amp; distribution</span></td></tr>
+    <tr><td></td><td>On-premises Data Gateway</td><td><span class="zh">連接本地數據</span><span class="en">On-prem data connectivity</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>Deployment Pipelines</td><td><span class="zh">Dev → Test → Prod 發佈</span><span class="en">Dev → Test → Prod promotion</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td><span class="zh">Dynamic subscription / Power Automate</span><span class="en">Dynamic subscription / Power Automate</span></td><td><span class="zh">重建數據驅動訂閱；檔案共享派送</span><span class="en">Rebuild data-driven subscriptions; file share delivery</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td>Power BI REST API</td><td><span class="zh">批量發佈、綁定數據源、匯出報表</span><span class="en">Bulk publish, data source binding, export</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">監控治理</span><span class="en">Monitor &amp; govern</span></td></tr>
+    <tr><td></td><td>Fabric Capacity Metrics app</td><td><span class="zh">容量使用監控</span><span class="en">Capacity monitoring</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+    <tr><td></td><td><span class="zh">Power BI 管理入口 / Purview 審計</span><span class="en">Power BI admin portal / Purview audit</span></td><td><span class="zh">租戶設定、Sensitivity Label、審計</span><span class="en">Tenant settings, labels, audit</span></td><td><span class="zh">微軟</span><span class="en">Microsoft</span></td></tr>
+  </table>
+</section>
+
+<!-- 13 Methodology -->
+<section class="slide" data-title-zh="方法論" data-title-en="Methodology">
+  <div class="kicker">13</div>
+  <h2><span class="zh">經驗 13：分批推行，先做最難的報表</span><span class="en">Lesson 13: Roll out in waves — pilot the hardest reports</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">POC 選了簡單報表，結果複雜報表的問題到後期才出現。</span><span class="en">The POC used simple reports, so complex-report issues only surfaced late.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">Wave 0 必須包括最難的報表：中文 PDF、連鎖參數、訂閱、RLS。</span><span class="en">Wave 0 must include the hardest reports: Chinese PDF, cascading params, subscriptions, RLS.</span></div></div>
+  <div class="lead"><span class="zh">參考微軟遷移指引的階段架構（遷移前 → 發現 → 評估 → 準備 → 遷移 → UAT → 遷移後），對應到本簡報的 0 至 7 階段，每階段都設出口條件。</span><span class="en">Based on Microsoft's migration guidance stages (Pre-migration → Discover → Assess → Prepare → Migrate → UAT → Post-migration), mapped to phases 0–7 with exit criteria for each.</span></div>
+  <table>
+    <tr><th><span class="zh">微軟階段</span><span class="en">Microsoft stage</span></th><th><span class="zh">本簡報階段</span><span class="en">Deck phase</span></th><th><span class="zh">關鍵活動</span><span class="en">Key activities</span></th><th><span class="zh">出口條件</span><span class="en">Exit criteria</span></th></tr>
+    <tr><td>Pre-migration</td><td>0</td><td><span class="zh">授權、容量、租戶設定、團隊</span><span class="en">Licensing, capacity, tenant, team</span></td><td><span class="zh">前置條件清單全部完成</span><span class="en">Prerequisite checklist complete</span></td></tr>
+    <tr><td>Discover</td><td>1</td><td><span class="zh">SQL 掃描、使用量、訂閱、整合點</span><span class="en">SQL scans, usage, subscriptions, integrations</span></td><td><span class="zh">完整清單，每份報表有擁有者</span><span class="en">Full inventory, owner per report</span></td></tr>
+    <tr><td>Assess</td><td>1</td><td><span class="zh">RDL 解析、試跑、分級、淘汰</span><span class="en">RDL parse, dry run, grading, retirement</span></td><td><span class="zh">分級和目標格式獲簽收</span><span class="en">Grading and targets signed off</span></td></tr>
+    <tr><td>Prepare</td><td>2–3</td><td><span class="zh">架構設計、Gateway、工作區、安全</span><span class="en">Design, gateway, workspaces, security</span></td><td><span class="zh">平台通過連接和安全測試</span><span class="en">Platform passes connectivity &amp; security tests</span></td></tr>
+    <tr><td>Migrate</td><td>4–5</td><td><span class="zh">分批遷移 .rdl、重建 .pbix、重建訂閱</span><span class="en">Batch .rdl migration, .pbix rebuild, subscriptions</span></td><td><span class="zh">每批在 Test 環境可執行</span><span class="en">Each batch runs in Test</span></td></tr>
+    <tr><td>UAT</td><td>6</td><td><span class="zh">數字、匯出、RLS、效能比對</span><span class="en">Numbers, exports, RLS, performance</span></td><td><span class="zh">業務擁有者簽收</span><span class="en">Business owner sign-off</span></td></tr>
+    <tr><td>Post-migration</td><td>7</td><td><span class="zh">並行運行、培訓、切換、退役、監控</span><span class="en">Parallel run, training, cutover, decommission, monitoring</span></td><td><span class="zh">SSRS 唯讀並排定關機日期</span><span class="en">SSRS read-only with decommission date</span></td></tr>
+  </table>
+  <h3><span class="zh">分批（Wave）推行</span><span class="en">Wave-based rollout</span></h3>
+  <div class="grid">
+    <div class="card hl"><h3>Wave 0 – Pilot</h3><span class="zh">5–10 份代表性報表，包括最難的</span><span class="en">5–10 representative reports, incl. hardest</span></div>
+    <div class="card hl"><h3>Wave 1</h3><span class="zh">簡單級 .rdl，快速見效</span><span class="en">Simple .rdl — quick wins</span></div>
+    <div class="card hl"><h3>Wave 2</h3><span class="zh">中等和複雜級 .rdl，按部門分批</span><span class="en">Medium/complex .rdl, by department</span></div>
+    <div class="card hl"><h3>Wave 3</h3><span class="zh">.pbix 重建，按業務領域</span><span class="en">.pbix rebuilds, by domain</span></div>
+  </div>
+</section>
+
+<!-- 14 Prerequisites -->
+<section class="slide" data-title-zh="前置條件" data-title-en="Prerequisites">
+  <div class="kicker">14</div>
+  <h2><span class="zh">經驗 14：前置條件未齊，不要開工</span><span class="en">Lesson 14: Don't start until prerequisites are in place</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">Gateway 對外連線和服務帳號審批需時，拖慢了平台搭建。</span><span class="en">Approvals for gateway outbound access and service accounts took time and delayed platform build.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">簽約後即時提交網絡、帳號和授權申請。</span><span class="en">Submit network, account and licence requests immediately after signing.</span></div></div>
+  <div class="grid">
+    <div class="card"><h3><span class="zh">環境</span><span class="en">Environment</span></h3><span class="zh">☐ SSRS 版本、版本類型、模式已確認<br>☐ ReportServer DB 讀取權限<br>☐ 執行紀錄保留已延長<br>☐ 加密金鑰已備份</span><span class="en">☐ SSRS version, edition, mode confirmed<br>☐ Read access to ReportServer DB<br>☐ Log retention extended<br>☐ Encryption key backed up</span></div>
+    <div class="card"><h3><span class="zh">授權與租戶</span><span class="en">Licensing &amp; tenant</span></h3><span class="zh">☐ 遷移人員有 Pro / PPU<br>☐ 容量方案已確定<br>☐ 租戶數據區域已確認<br>☐ 相關租戶設定已啟用</span><span class="en">☐ Migration staff have Pro / PPU<br>☐ Capacity decided<br>☐ Tenant data region confirmed<br>☐ Tenant settings enabled</span></div>
+    <div class="card"><h3><span class="zh">身份與安全</span><span class="en">Identity &amp; security</span></h3><span class="zh">☐ AD 已同步到 Entra ID，UPN 已核對<br>☐ 權限對應表已草擬<br>☐ RLS 規則已定義<br>☐ Sensitivity Label 政策已確認</span><span class="en">☐ AD synced to Entra ID, UPNs checked<br>☐ Permission mapping drafted<br>☐ RLS rules defined<br>☐ Label policy confirmed</span></div>
+    <div class="card"><h3><span class="zh">網絡與連接</span><span class="en">Network &amp; connectivity</span></h3><span class="zh">☐ Gateway 伺服器（建議至少 2 台）<br>☐ 對外連線白名單已批准<br>☐ 數據源服務帳號已建立<br>☐ Kerberos SSO 需求已確認</span><span class="en">☐ Gateway servers (2+ recommended)<br>☐ Outbound allow-list approved<br>☐ Service accounts created<br>☐ Kerberos SSO need confirmed</span></div>
+    <div class="card"><h3><span class="zh">人員</span><span class="en">People</span></h3><span class="zh">☐ 業務擁有者名單<br>☐ IT、DBA、網絡、安全聯絡人<br>☐ UAT 測試人員和時間<br>☐ 管治和簽收流程</span><span class="en">☐ Business owner list<br>☐ IT, DBA, network, security contacts<br>☐ UAT testers and schedule<br>☐ Governance and sign-off process</span></div>
+    <div class="card"><h3><span class="zh">合規（保險業）</span><span class="en">Compliance (insurance)</span></h3><span class="zh">☐ 雲端使用審批（如適用）<br>☐ 數據分類和駐留要求<br>☐ 審計日誌保留要求<br>☐ 變更管理窗口<br><i>（推斷，需與客戶確認）</i></span><span class="en">☐ Cloud usage approval (if applicable)<br>☐ Data classification &amp; residency<br>☐ Audit log retention<br>☐ Change windows<br><i>(inferred, confirm)</i></span></div>
+  </div>
+</section>
+
+<!-- 15 Questionnaire -->
+<section class="slide" data-title-zh="準備問卷" data-title-en="Questionnaire">
+  <div class="kicker">15</div>
+  <h2><span class="zh">經驗 15：問卷要早發，避免後期意外</span><span class="en">Lesson 15: Send the questionnaire early to avoid late surprises</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">檔案共享派送、外部系統嵌入等需求，到 UAT 才被提出。</span><span class="en">Requirements such as file share delivery and app embedding only came up at UAT.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">評估開始前發出問卷，並逐題與客戶確認。</span><span class="en">Send the questionnaire before assessment and walk through each answer with the client.</span></div></div>
+  <div class="lead"><span class="zh">在評估開始前交給客戶填寫。答案直接決定目的地、工時和風險。</span><span class="en">Send to the client before the assessment. The answers drive destination, effort and risk.</span></div>
+  <table>
+    <tr><th>#</th><th><span class="zh">問題</span><span class="en">Question</span></th><th><span class="zh">用途</span><span class="en">Why we ask</span></th></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">A. 現有環境</span><span class="en">A. Current environment</span></td></tr>
+    <tr><td>A1</td><td><span class="zh">SSRS 版本、版本類型（Enterprise / Standard）、Native 還是 SharePoint 模式？</span><span class="en">SSRS version, edition, Native or SharePoint mode?</span></td><td><span class="zh">工具和路徑</span><span class="en">Tool and path</span></td></tr>
+    <tr><td>A2</td><td><span class="zh">有幾多台報表伺服器？有沒有 Scale-out？Dev / UAT / Prod 各有幾套？</span><span class="en">How many report servers? Scale-out? Dev/UAT/Prod count?</span></td><td><span class="zh">範圍</span><span class="en">Scope</span></td></tr>
+    <tr><td>A3</td><td><span class="zh">SQL Server 有沒有有效的 Software Assurance？</span><span class="en">Active Software Assurance on SQL Server?</span></td><td><span class="zh">PBIRS 授權資格</span><span class="en">PBIRS eligibility</span></td></tr>
+    <tr><td>A4</td><td><span class="zh">現時有沒有 Power BI / Microsoft 365 / Fabric 授權？哪種？</span><span class="en">Existing Power BI / M365 / Fabric licences?</span></td><td><span class="zh">成本基線</span><span class="en">Cost baseline</span></td></tr>
+      <tr><td>A5</td><td><span class="zh">現時有沒有 SSIS？版本、Edition、部署模式（SSISDB / Package Store）是甚麼？</span><span class="en">Is SSIS in use? Which version, edition and deployment model (SSISDB / Package Store)?</span></td><td><span class="zh">ETL 依賴及升級範圍</span><span class="en">ETL dependency and upgrade scope</span></td></tr>
+<tr><td>A6</td><td><span class="zh">SSIS、SSRS 和 SQL Database Engine 是否裝在同一部伺服器？</span><span class="en">Are SSIS, SSRS and SQL Database Engine installed on the same server?</span></td><td><span class="zh">拆分伺服器及切換風險</span><span class="en">Server separation and cutover risk</span></td></tr>
+<tr><td>A7</td><td><span class="zh">SQL Server 2016 是否已購買 Extended Security Updates（ESU）？</span><span class="en">Is SQL Server 2016 covered by Extended Security Updates (ESU)?</span></td><td><span class="zh">支援期與過渡方案</span><span class="en">Support lifecycle and bridge plan</span></td></tr>
+<tr><td>A8</td><td><span class="zh">SSIS Package 用了哪些連接器或元件（Oracle、Attunity CDC、32-bit、Hadoop、Script / .NET API）？</span><span class="en">Which SSIS connectors/components are used (Oracle, Attunity CDC, 32-bit, Hadoop, Script / .NET API)?</span></td><td><span class="zh">SQL Server 2025 相容性</span><span class="en">SQL Server 2025 compatibility</span></td></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">B. 報表資產</span><span class="en">B. Report estate</span></td></tr>
+    <tr><td>B1</td><td><span class="zh">大約有幾多份報表？幾多個資料夾？</span><span class="en">Approximate number of reports and folders?</span></td><td><span class="zh">工時規模</span><span class="en">Effort sizing</span></td></tr>
+    <tr><td>B2</td><td><span class="zh">哪些是監管、對外或關鍵報表？</span><span class="en">Which are regulatory, external or critical?</span></td><td><span class="zh">優先級和測試深度</span><span class="en">Priority, test depth</span></td></tr>
+    <tr><td>B3</td><td><span class="zh">有沒有用自訂 DLL、內嵌代碼、子報表、連結報表、快照？</span><span class="en">Custom DLLs, embedded code, subreports, linked reports, snapshots?</span></td><td><span class="zh">相容性風險</span><span class="en">Compatibility risk</span></td></tr>
+    <tr><td>B4</td><td><span class="zh">有沒有中文或其他非英文報表？用甚麼字型？</span><span class="en">Chinese / non-English reports? Which fonts?</span></td><td><span class="zh">PDF 渲染風險</span><span class="en">PDF rendering risk</span></td></tr>
+    <tr><td>B5</td><td><span class="zh">每份報表有沒有明確的業務擁有者？</span><span class="en">Named business owner per report?</span></td><td><span class="zh">UAT 簽收</span><span class="en">UAT sign-off</span></td></tr>
+    <tr><td>B6</td><td><span class="zh">有沒有季度或年度才執行的報表？</span><span class="en">Quarterly or annual reports?</span></td><td><span class="zh">避免誤刪</span><span class="en">Avoid wrong retirement</span></td></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">C. 數據源</span><span class="en">C. Data sources</span></td></tr>
+    <tr><td>C1</td><td><span class="zh">數據源類型（SQL Server、Oracle、SSAS、ODBC、其他）？</span><span class="en">Data source types (SQL Server, Oracle, SSAS, ODBC, other)?</span></td><td><span class="zh">支援性和 Gateway 驅動</span><span class="en">Support, gateway drivers</span></td></tr>
+    <tr><td>C2</td><td><span class="zh">驗證方式：Windows 整合、儲存憑證，還是提示輸入？</span><span class="en">Auth: Windows integrated, stored, or prompted?</span></td><td><span class="zh">SSO / Kerberos 設計</span><span class="en">SSO / Kerberos design</span></td></tr>
+    <tr><td>C3</td><td><span class="zh">報表有沒有依賴 User!UserID 做數據過濾？</span><span class="en">Do reports filter on User!UserID?</span></td><td><span class="zh">UPN 改動風險</span><span class="en">UPN change risk</span></td></tr>
+    <tr><td>C4</td><td><span class="zh">數據庫是否計劃同步遷移或升級？</span><span class="en">Are databases also being migrated or upgraded?</span></td><td><span class="zh">依賴和時間表</span><span class="en">Dependencies</span></td></tr>
+      <tr><td>C5</td><td><span class="zh">有沒有 SSIS 或其他 ETL 為 SSRS 報表準備數據？有沒有 Package 會觸發 SSRS 報表、訂閱、URL Access 或輸出接口檔？</span><span class="en">Does SSIS or another ETL platform prepare data for SSRS? Do any packages trigger SSRS reports/subscriptions, call URL Access, or create interface files?</span></td><td><span class="zh">找出隱藏整合點及排程依賴</span><span class="en">Hidden integrations and scheduling dependencies</span></td></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">D. 分發與整合</span><span class="en">D. Distribution &amp; integration</span></td></tr>
+    <tr><td>D1</td><td><span class="zh">有幾多個訂閱？有沒有數據驅動訂閱？發送到郵件還是檔案共享？</span><span class="en">How many subscriptions? Data-driven? Email or file share?</span></td><td><span class="zh">重建工作量</span><span class="en">Rebuild effort</span></td></tr>
+    <tr><td>D2</td><td><span class="zh">有沒有業務系統用 URL 或 ReportViewer 嵌入報表？</span><span class="en">Business apps embedding reports via URL or ReportViewer?</span></td><td><span class="zh">整合風險</span><span class="en">Integration risk</span></td></tr>
+    <tr><td>D3</td><td><span class="zh">有沒有發送給客戶或監管機構的報表？</span><span class="en">Reports sent to customers or regulators?</span></td><td><span class="zh">格式精準要求</span><span class="en">Format fidelity</span></td></tr>
+    <tr><td>D4</td><td><span class="zh">檔案共享派送的檔案由誰或哪個系統讀取？有沒有用快照或報表歷史做存檔？</span><span class="en">Who or which system reads file-share outputs? Are snapshots or history used for archiving?</span></td><td><span class="zh">替代方案選擇</span><span class="en">Alternative selection</span></td></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">E. 安全與合規</span><span class="en">E. Security &amp; compliance</span></td></tr>
+    <tr><td>E1</td><td><span class="zh">數據可否存放在雲端？查詢結果可否「經過」雲端？有沒有駐留要求或監管審批？</span><span class="en">Can data be stored in the cloud? Can query results transit the cloud? Residency or regulatory approval?</span></td><td><span class="zh">決定 PBIRS、雲端報表模式或 Fabric</span><span class="en">PBIRS vs cloud report modes vs Fabric</span></td></tr>
+    <tr><td>E2</td><td><span class="zh">AD 是否已同步到 Entra ID？UPN 是否與郵件一致？</span><span class="en">AD synced to Entra ID? UPN = email?</span></td><td><span class="zh">身份對應</span><span class="en">Identity mapping</span></td></tr>
+    <tr><td>E3</td><td><span class="zh">有沒有 Sensitivity Label、DLP、審計日誌保留的要求？</span><span class="en">Label, DLP, audit retention requirements?</span></td><td><span class="zh">治理設計</span><span class="en">Governance</span></td></tr>
+    <tr><td>E4</td><td><span class="zh">對外網絡連線（Gateway）的審批流程和所需時間？有沒有代理或 SSL 檢查？</span><span class="en">Approval process and lead time for outbound gateway connectivity? Proxy or SSL inspection?</span></td><td><span class="zh">Gateway 時間表</span><span class="en">Gateway timeline</span></td></tr>
+    <tr><td class="grp" colspan="3"><span class="zh">F. 目標與時間</span><span class="en">F. Goals &amp; timeline</span></td></tr>
+    <tr><td>F1</td><td><span class="zh">遷移的主要原因（成本、支援期、雲端策略、分析能力）？</span><span class="en">Main driver (cost, support end, cloud strategy, analytics)?</span></td><td><span class="zh">方案重點</span><span class="en">Solution focus</span></td></tr>
+    <tr><td>F2</td><td><span class="zh">目標完成日期？有沒有不能變更的月結或年結窗口？</span><span class="en">Target date? Frozen month-end/year-end windows?</span></td><td><span class="zh">排程</span><span class="en">Scheduling</span></td></tr>
+    <tr><td>F3</td><td><span class="zh">哪些報表需要改為互動式 .pbix？</span><span class="en">Which reports should become .pbix?</span></td><td><span class="zh">重建範圍</span><span class="en">Rebuild scope</span></td></tr>
+    <tr><td>F4</td><td><span class="zh">遷移後由誰維護？需要培訓幾多人？</span><span class="en">Who maintains afterwards? How many to train?</span></td><td><span class="zh">交接和培訓</span><span class="en">Handover, training</span></td></tr>
+  </table>
+</section>
+
+<!-- 16 SSRS role & gaps -->
+<section class="slide" data-title-zh="SSRS 能做而新平台不能做" data-title-en="SSRS vs New Platform Gaps" data-new="1">
+  <div class="kicker">16 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 16：SSRS 能做而新平台不能做的，要及早識別</span><span class="en">Lesson 16: Identify early what SSRS does that the new platform can't</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">用戶預設新平台「一定做得到」，缺口在測試時才暴露。</span><span class="en">Users assumed the new platform 'can do everything'; gaps surfaced only in testing.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">在設計階段列出缺口清單，並取得業務方對替代方案的同意。</span><span class="en">List gaps in design and get business agreement on each alternative.</span></div></div>
+  <div class="lead"><span class="zh">SSRS 的定位是本地的「報表工廠」：按時查詢數據庫，把固定格式的報表產生出來，再派送出去。新平台的分工不同：Fabric 負責數據平台，Power BI 負責語義模型、互動分析和分發。遷移時最需要留意的，是 SSRS 做得到、新平台做不到或做法不同的地方。</span><span class="en">SSRS is an on-prem "report factory": query on schedule, render fixed-layout reports, deliver them. The new platform divides the work differently: Fabric is the data platform; Power BI handles semantic models, interactive analysis and distribution. The migration risk sits in what SSRS does that the new platform cannot, or does differently.</span></div>
+  <div class="grid">
+    <div class="card hl"><h3><span class="zh">SSRS 做得到的</span><span class="en">What SSRS does</span></h3><span class="zh">• 像素級分頁報表<br>• 直接查詢數據源、參數化報表<br>• 郵件和<b>檔案共享</b>訂閱、數據驅動訂閱<br>• 快照、快取、報表歷史<br>• 資料夾門戶、資料夾權限、連結報表<br>• URL Access、ReportViewer、SOAP API<br>• 自訂 DLL 和擴充<br>• 完全本地，不需互聯網</span><span class="en">• Pixel-perfect paginated reports<br>• Direct source queries, parameters<br>• Email and <b>file share</b> subscriptions, data-driven<br>• Snapshots, caching, history<br>• Folder portal, folder security, linked reports<br>• URL Access, ReportViewer, SOAP API<br>• Custom DLLs and extensions<br>• Fully on-prem, no internet</span></div>
+    <div class="card hl"><h3><span class="zh">SSRS 做不到，新平台做得到的</span><span class="en">What SSRS cannot do, but the new platform can</span></h3><span class="zh">• 互動分析：切片器、下鑽、交叉篩選<br>• 統一語義模型（DAX、RLS 定義一次）<br>• 數據平台：OneLake、Lakehouse、Warehouse<br>• Import / Direct Lake 大數據效能<br>• 原生 Dynamic per-recipient 訂閱<br>• Sensitivity Label、審計、Deployment Pipelines<br>• Teams、Excel、手機 App、Copilot<br>• 不用自己維護伺服器</span><span class="en">• Interactive analysis: slicers, drill, cross-filter<br>• Unified semantic model (DAX, RLS defined once)<br>• Data platform: OneLake, Lakehouse, Warehouse<br>• Import / Direct Lake performance<br>• Native dynamic per-recipient subscriptions<br>• Sensitivity labels, audit, Deployment Pipelines<br>• Teams, Excel, mobile, Copilot<br>• No servers to maintain</span></div>
+  </div>
+  <h3><span class="zh">SSRS 做得到，但 Power BI 雲端做不到或做法不同（遷移缺口）</span><span class="en">What SSRS does that Power BI cloud cannot, or does differently (migration gaps)</span></h3>
+  <table>
+    <tr><th>#</th><th><span class="zh">SSRS 功能</span><span class="en">SSRS capability</span></th><th><span class="zh">Power BI 雲端情況</span><span class="en">Power BI cloud status</span></th><th><span class="zh">影響</span><span class="en">Impact</span></th></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">派送和存檔</span><span class="en">Delivery &amp; archiving</span></td></tr>
+    <tr><td>1</td><td><span class="zh">數據驅動訂閱</span><span class="en">Data-driven subscriptions</span></td><td><span class="zh">有原生 Dynamic subscription 替代，但有上限（例如每訂閱約 1,000 收件人、約 10 分鐘逾時，第三方引述）；多值參數有社群回報的問題</span><span class="en">Native dynamic subscription replaces it, with limits (e.g. ~1,000 recipients, ~10-minute timeout, third-party cited); community-reported multi-value parameter issues</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>2</td><td><span class="zh">派送到檔案共享</span><span class="en">File share delivery</span></td><td><span class="zh">不支援，訂閱只能發郵件</span><span class="en">Not supported — email only</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>3</td><td><span class="zh">一般訂閱附件</span><span class="en">Standard subscription attachments</span></td><td><span class="zh">有頁數和大小限制（例如 20 頁、25 MB，第三方引述）</span><span class="en">Page/size limits (e.g. 20 pages, 25 MB, third-party cited)</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>4</td><td><span class="zh">快照、報表歷史</span><span class="en">Snapshots, report history</span></td><td><span class="zh">沒有對等功能</span><span class="en">No equivalent</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">報表功能</span><span class="en">Report features</span></td></tr>
+    <tr><td>5</td><td><span class="zh">數據集快取</span><span class="en">Dataset caching</span></td><td><span class="zh">不支援</span><span class="en">Not supported</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>6</td><td><span class="zh">連結報表</span><span class="en">Linked reports</span></td><td><span class="zh">不支援</span><span class="en">Not supported</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>7</td><td><span class="zh">自訂 DLL</span><span class="en">Custom DLLs</span></td><td><span class="zh">不支援</span><span class="en">Not supported</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>8</td><td><span class="zh">自訂數據、派送、驗證擴充</span><span class="en">Custom data / delivery / auth extensions</span></td><td><span class="zh">不支援</span><span class="en">Not supported</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>9</td><td><span class="zh">共用數據源和數據集</span><span class="en">Shared data sources &amp; datasets</span></td><td><span class="zh">遷移後轉為內嵌</span><span class="en">Converted to embedded</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>10</td><td><span class="zh">自訂字型</span><span class="en">Custom fonts</span></td><td><span class="zh">支援程度不及 SSRS</span><span class="en">Less support than SSRS</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>11</td><td><span class="zh">參數清單即打即搜</span><span class="en">Type-ahead in long parameter lists</span></td><td><span class="zh">不能輸入字母跳到選項</span><span class="en">Cannot type to jump</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>12</td><td><span class="zh">報表內全文搜尋</span><span class="en">Search across all pages</span></td><td><span class="zh">只搜尋目前頁面</span><span class="en">Current page only</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>13</td><td><span class="zh">複雜表達式的運算效能</span><span class="en">Performance of complex expressions</span></td><td><span class="zh">部分表達式令報表跑在較慢的「標準」執行環境</span><span class="en">Some expressions force the slower "standard" engine</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>14</td><td><span class="zh">大量匯出</span><span class="en">Large exports</span></td><td><span class="zh">有上限，例如 XLSX 約 100 萬行（第三方資料）</span><span class="en">Limits, e.g. ~1M rows XLSX (third-party)</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td class="grp" colspan="4"><span class="zh">管理、整合和身份</span><span class="en">Management, integration &amp; identity</span></td></tr>
+    <tr><td>15</td><td><span class="zh">多層資料夾、資料夾級權限</span><span class="en">Nested folders, folder-level security</span></td><td><span class="zh">改為工作區、App、RLS 模型</span><span class="en">Replaced by workspace / App / RLS model</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>16</td><td><span class="zh">URL Access、ReportViewer、SOAP API</span><span class="en">URL Access, ReportViewer, SOAP API</span></td><td><span class="zh">原有呼叫方式失效</span><span class="en">Existing calls break</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>17</td><td><span class="zh">Windows 身份、本地時間</span><span class="en">Windows identity, local time</span></td><td><span class="zh"><code>User!UserID</code> 返回 UPN；時間改為 UTC</span><span class="en"><code>User!UserID</code> returns UPN; time becomes UTC</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>18</td><td><span class="zh">完全離線、數據不上雲</span><span class="en">Fully offline, no data in cloud</span></td><td><span class="zh">雲端服務做不到</span><span class="en">Not possible in cloud service</span></td><td><span class="tag t-high"><span class="zh">決定性</span><span class="en">Decisive</span></span></td></tr>
+  </table>
+  <div class="fix"><span class="zh">✔ 更正：之前寫「數據驅動訂閱要用 Power Automate 重建」。Power BI 已有原生 <b>Dynamic per-recipient subscription</b>，微軟說明它和 SSRS 數據驅動訂閱相似，所以大多數情況不需要 Power Automate，只是要留意它的上限。</span><span class="en">✔ Correction: earlier we said data-driven subscriptions must be rebuilt with Power Automate. Power BI now has a native <b>dynamic per-recipient subscription</b>, which Microsoft describes as similar to SSRS data-driven subscriptions — Power Automate is only needed beyond its limits.</span></div>
+  <p class="note"><span class="zh">標明「第三方引述」或「社群回報」的上限，報價前要以微軟最新文件核實。</span><span class="en">Limits marked third-party or community-reported should be verified against current Microsoft docs before quoting.</span></p>
+</section>
+
+<!-- 17 Alternatives -->
+<section class="slide" data-title-zh="缺口替代方案" data-title-en="Gap Alternatives" data-new="1">
+  <div class="kicker">17 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 17：每個缺口都要預先準備替代方案</span><span class="en">Lesson 17: Prepare an alternative for every gap up front</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">缺口逐個臨時處理，令範圍和工時不斷增加。</span><span class="en">Handling gaps ad hoc kept growing scope and effort.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">每個缺口定好主方案、備選和工作量，並寫入報價。</span><span class="en">Set a primary option, fallback and effort for each gap, and include them in the quote.</span></div></div>
+  <div class="lead"><span class="zh">每一個缺口都有三個層次的出路：① 在 Power BI 內用另一種做法；② 用 Power Automate、REST API 等外圍工具補上；③ 該部分留在 PBIRS（本地）。</span><span class="en">Every gap has three levels of answer: ① a different approach inside Power BI; ② fill it with surrounding tools such as Power Automate or the REST API; ③ keep that part on PBIRS (on-prem).</span></div>
+  <table>
+    <tr><th>#</th><th><span class="zh">缺口</span><span class="en">Gap</span></th><th><span class="zh">建議替代方案</span><span class="en">Recommended alternative</span></th><th><span class="zh">備選</span><span class="en">Fallback</span></th><th><span class="zh">工作量</span><span class="en">Effort</span></th></tr>
+    <tr><td>1</td><td><span class="zh">數據驅動訂閱</span><span class="en">Data-driven subscriptions</span></td><td><span class="zh">原生 Dynamic per-recipient subscription：收件人清單來自語義模型，按收件人換參數、主題和格式</span><span class="en">Native dynamic per-recipient subscription: recipient list from a semantic model; per-recipient parameters, subject and format</span></td><td><span class="zh">超出上限時拆分訂閱；或 Power Automate 迴圈匯出並發郵件</span><span class="en">Split subscriptions beyond limits; or Power Automate loop export + email</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>2</td><td><span class="zh">派送到檔案共享</span><span class="en">File share delivery</span></td><td><span class="zh">Power Automate：Export to File for Paginated Reports → 存 SharePoint / OneDrive，或經 Gateway 用 File System 連接器寫回 <code>\\fs01\...</code></span><span class="en">Power Automate: Export to File for Paginated Reports → SharePoint/OneDrive, or File System connector via gateway back to <code>\\fs01\...</code></span></td><td><span class="zh">純數據接口改用 Pipeline / SSIS 輸出 CSV；或留在 PBIRS</span><span class="en">Data interfaces → Pipeline / SSIS CSV output; or keep on PBIRS</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>3</td><td><span class="zh">訂閱附件限制</span><span class="en">Attachment limits</span></td><td><span class="zh">改用分頁報表訂閱；或拆分報表</span><span class="en">Use paginated report subscriptions; or split the report</span></td><td><span class="zh">發送連結代替附件</span><span class="en">Send a link instead of attachment</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>4</td><td><span class="zh">快照、報表歷史</span><span class="en">Snapshots, history</span></td><td><span class="zh">把每期數據落地到歷史表（加 SnapshotDate 欄），報表用參數選擇期數</span><span class="en">Persist each period into history tables (SnapshotDate column); report selects period by parameter</span></td><td><span class="zh">Power Automate 定期匯出 PDF 存檔到 SharePoint（設保留政策）</span><span class="en">Power Automate exports PDFs to SharePoint with retention policy</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>5</td><td><span class="zh">數據集快取</span><span class="en">Dataset caching</span></td><td><span class="zh">優化 SQL、加索引或彙總表</span><span class="en">Optimise SQL, indexes or aggregate tables</span></td><td><span class="zh">改以語義模型（Import）作數據源</span><span class="en">Use an Import semantic model as source</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>6</td><td><span class="zh">連結報表</span><span class="en">Linked reports</span></td><td><span class="zh">一份報表 + 不同參數預設值 + 不同 App 受眾</span><span class="en">One report + parameter defaults + different App audiences</span></td><td><span class="zh">複製報表</span><span class="en">Copy the report</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>7</td><td><span class="zh">自訂 DLL</span><span class="en">Custom DLLs</span></td><td><span class="zh">把邏輯移到 SQL（函數、視圖）</span><span class="en">Move logic to SQL (functions, views)</span></td><td><span class="zh">改寫為報表內嵌代碼</span><span class="en">Rewrite as embedded code</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>8</td><td><span class="zh">自訂擴充</span><span class="en">Custom extensions</span></td><td><span class="zh">數據：標準連接器；驗證：Entra ID；派送：Power Automate</span><span class="en">Data: standard connectors; auth: Entra ID; delivery: Power Automate</span></td><td><span class="zh">留在 PBIRS</span><span class="en">Keep on PBIRS</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>9</td><td><span class="zh">共用數據源 / 數據集</span><span class="en">Shared data sources / datasets</span></td><td><span class="zh">查詢邏輯集中在 SQL 視圖或預存程序；Gateway 連接統一管理</span><span class="en">Centralise logic in SQL views/procs; manage gateway connections centrally</span></td><td><span class="zh">改用共用語義模型</span><span class="en">Shared semantic model</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>10</td><td><span class="zh">自訂字型</span><span class="en">Custom fonts</span></td><td><span class="zh">改用支援的字型；中文報表逐份做 PDF 比對</span><span class="en">Switch to supported fonts; PDF comparison for Chinese reports</span></td><td><span class="zh">字型要求嚴格的報表留在 PBIRS</span><span class="en">Font-critical reports stay on PBIRS</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>11</td><td><span class="zh">參數即打即搜</span><span class="en">Parameter type-ahead</span></td><td><span class="zh">加一個文字參數篩選長清單（連鎖參數）</span><span class="en">Add a text "filter" parameter for long lists</span></td><td>—</td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>12</td><td><span class="zh">全文搜尋</span><span class="en">Full-report search</span></td><td><span class="zh">用參數篩選，縮小報表範圍</span><span class="en">Filter via parameters to narrow the report</span></td><td><span class="zh">匯出後搜尋</span><span class="en">Export then search</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>13</td><td><span class="zh">表達式效能</span><span class="en">Expression performance</span></td><td><span class="zh">把計算移到 SQL 或 Power Query</span><span class="en">Move calculations to SQL or Power Query</span></td><td><span class="zh">提升容量</span><span class="en">Scale capacity</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>14</td><td><span class="zh">大量匯出</span><span class="en">Large exports</span></td><td><span class="zh">改用 CSV；或拆分匯出</span><span class="en">Use CSV; or split exports</span></td><td><span class="zh">改為數據接口（Pipeline）</span><span class="en">Turn into a data interface (Pipeline)</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+    <tr><td>15</td><td><span class="zh">資料夾和權限</span><span class="en">Folders &amp; permissions</span></td><td><span class="zh">資料夾 → 工作區；用戶入口 → App（多個受眾）；數據權限 → RLS</span><span class="en">Folders → workspaces; portal → App (audiences); data security → RLS</span></td><td>—</td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>16</td><td><span class="zh">URL Access / ReportViewer / SOAP</span><span class="en">URL Access / ReportViewer / SOAP</span></td><td><span class="zh">Power BI Embedded（嵌入業務系統）；REST API Export to File（系統取檔案）</span><span class="en">Power BI Embedded (embed in apps); REST Export to File (system retrieval)</span></td><td><span class="zh">該系統的報表留在 PBIRS</span><span class="en">Keep that app's reports on PBIRS</span></td><td><span class="tag t-high"><span class="zh">高</span><span class="en">High</span></span></td></tr>
+    <tr><td>17</td><td><span class="zh">Windows 身份 / 本地時間</span><span class="en">Windows identity / local time</span></td><td><span class="zh">UPN 對照表；<code>DateAdd("h", 8, Globals!ExecutionTime)</code> 轉香港時間</span><span class="en">UPN mapping table; <code>DateAdd("h", 8, Globals!ExecutionTime)</code> for HK time</span></td><td><span class="zh">Kerberos SSO 經 Gateway</span><span class="en">Kerberos SSO via gateway</span></td><td><span class="tag t-mid"><span class="zh">中</span><span class="en">Med</span></span></td></tr>
+    <tr><td>18</td><td><span class="zh">數據不能上雲</span><span class="en">Data cannot touch the cloud</span></td><td><span class="zh"><b>PBIRS</b>：保留大部分 SSRS 功能（快照、檔案共享訂閱、資料夾），並支援 .pbix</span><span class="en"><b>PBIRS</b>: keeps most SSRS features (snapshots, file share subscriptions, folders) and adds .pbix</span></td><td><span class="zh">混合：敏感報表留 PBIRS，其餘上雲</span><span class="en">Hybrid: sensitive reports on PBIRS, the rest in cloud</span></td><td><span class="tag t-low"><span class="zh">低</span><span class="en">Low</span></span></td></tr>
+  </table>
+  <p class="note"><span class="zh">PBIRS 的功能清單是根據一般認知，需要以微軟文件再核實。</span><span class="en">PBIRS feature coverage is based on general knowledge — verify against Microsoft docs.</span></p>
+</section>
+
+<!-- 18 File share delivery -->
+<section class="slide" data-title-zh="檔案共享派送" data-title-en="File Share Delivery" data-new="1">
+  <div class="kicker">18 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 18：檔案共享派送最容易被遺漏</span><span class="en">Lesson 18: File share delivery is the easiest thing to miss</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">檔案共享訂閱不在報表清單上，但下游系統和存檔都依賴它。</span><span class="en">File share subscriptions weren't on the report list, yet downstream systems and archives depended on them.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">盤點每個檔案共享訂閱，並找出「誰在讀這些檔案」。</span><span class="en">Inventory every file share subscription and find out who reads the files.</span></div></div>
+  <div class="lead"><span class="zh">SSRS 的檔案共享訂閱會按排程執行報表，把 PDF、Excel、CSV 等檔案<b>寫入網絡共享資料夾</b>（UNC 路徑，例如 <code>\\fileserver\reports\</code>），不經郵件。Power BI 雲端沒有這個功能。</span><span class="en">SSRS file share subscriptions run reports on schedule and <b>write PDF, Excel, CSV etc. to a network share</b> (UNC path, e.g. <code>\\fileserver\reports\</code>) instead of email. Power BI cloud has no equivalent.</span></div>
+  <div class="grid">
+    <div class="card"><h3><span class="zh">設定項目</span><span class="en">Settings</span></h3><span class="zh">• 檔名（可加 <code>@timestamp</code>）<br>• UNC 路徑（不可用本地磁碟）<br>• 輸出格式<br>• 寫入用的 Windows 帳號<br>• 覆蓋規則、排程<br>• 前提：數據源用儲存憑證</span><span class="en">• File name (can use <code>@timestamp</code>)<br>• UNC path (no local drives)<br>• Render format<br>• Windows account for writing<br>• Overwrite rule, schedule<br>• Requires stored data source credentials</span></div>
+    <div class="card"><h3><span class="zh">常見用途</span><span class="en">Typical uses</span></h3><span class="zh">① 審計和監管存檔<br>② 系統之間的 CSV 接口<br>③ 按分行或部門派發<br>④ 太大不適合郵件的報表<br>⑤ 月結和年結歸檔<br>⑥ 給 Excel 公式連接的數據檔</span><span class="en">① Audit/regulatory archive<br>② CSV interfaces between systems<br>③ Per-branch/department distribution<br>④ Reports too large for email<br>⑤ Month/year-end archive<br>⑥ Data files feeding Excel formulas</span></div>
+  </div>
+  <table>
+    <tr><th>#</th><th><span class="zh">範例</span><span class="en">Example</span></th><th><span class="zh">產生的檔案</span><span class="en">Output</span></th></tr>
+    <tr><td>1</td><td><span class="zh">每日 06:00 當日交易報表 PDF 存檔</span><span class="en">Daily 06:00 transaction report PDF archive</span></td><td><code>\\fs01\Audit\DailyTxn\DailyTxn_2026_12_09_06_00_00.pdf</code></td></tr>
+    <tr><td>2</td><td><span class="zh">每晚 23:00 CSV 給下游 ERP / 風險系統</span><span class="en">Nightly 23:00 CSV for downstream ERP/risk system</span></td><td><code>\\etl01\Inbound\GL_Extract.csv</code></td></tr>
+    <tr><td>3</td><td><span class="zh">每間分行的月結對帳單（數據驅動）</span><span class="en">Monthly statement per branch (data-driven)</span></td><td><code>\\fs01\Branches\HK001\Statement_202611.pdf</code></td></tr>
+    <tr><td>4</td><td><span class="zh">大型月報放到共享資料夾</span><span class="en">Large monthly report to share</span></td><td><code>\\fs01\Reports\Monthly\LoanPortfolio_202611.xlsx</code></td></tr>
+    <tr><td>5</td><td><span class="zh">月結固定版本歸檔</span><span class="en">Frozen month-end archive</span></td><td><code>\\archive01\MonthEnd\2026\11\PnL.pdf</code></td></tr>
+    <tr><td>6</td><td><span class="zh">每朝覆蓋的 Excel 數據檔</span><span class="en">Excel data file overwritten every morning</span></td><td><code>\\fs01\Sales\Latest\SalesDetail.xlsx</code></td></tr>
+  </table>
+  <h3><span class="zh">數據驅動檔案共享訂閱的查詢（範例 3）</span><span class="en">Data-driven file share query (example 3)</span></h3>
+<pre><code>SELECT BranchCode,
+       '\\fs01\Branches\' + BranchCode                       AS FilePath,
+       'Statement_' + FORMAT(EOMONTH(GETDATE(),-1),'yyyyMM') AS FileName,
+       'PDF'                                                  AS RenderFormat
+FROM   dbo.Branch WHERE IsActive = 1;</code></pre>
+  <h3><span class="zh">盤點：找出所有檔案共享訂閱</span><span class="en">Inventory: find all file share subscriptions</span></h3>
+<pre><code>SELECT c.Path, s.Description, s.LastStatus, s.LastRunTime,
+       CASE WHEN s.DataSettings IS NULL THEN 'Standard' ELSE 'Data-driven' END AS SubType,
+       CAST(s.ExtensionSettings AS xml) AS Settings   -- PATH, FILENAME, RENDER_FORMAT
+FROM ReportServer.dbo.Subscriptions s
+JOIN ReportServer.dbo.Catalog c ON s.Report_OID = c.ItemID
+WHERE s.DeliveryExtension = 'Report Server FileShare';</code></pre>
+  <h3><span class="zh">替代方案</span><span class="en">Alternatives</span></h3>
+  <table>
+    <tr><th><span class="zh">方案</span><span class="en">Option</span></th><th><span class="zh">做法</span><span class="en">Approach</span></th><th><span class="zh">適合範例</span><span class="en">Fits</span></th></tr>
+    <tr><td>A. PBIRS</td><td><span class="zh">保留檔案共享訂閱，基本不用改</span><span class="en">Keep file share subscriptions as-is</span></td><td><span class="zh">全部；接口多時尤佳</span><span class="en">All; best with many interfaces</span></td></tr>
+    <tr><td>B. <span class="zh">Power Automate + SharePoint</span><span class="en">Power Automate + SharePoint</span></td><td><span class="zh">匯出分頁報表，存到 SharePoint / OneDrive</span><span class="en">Export paginated report to SharePoint/OneDrive</span></td><td>1, 4, 5</td></tr>
+    <tr><td>C. <span class="zh">Power Automate + 本地共享</span><span class="en">Power Automate + on-prem share</span></td><td><span class="zh">經 Gateway 用 File System 連接器寫回 UNC 路徑</span><span class="en">File System connector via gateway writes to UNC path</span></td><td>2, 3, 6</td></tr>
+    <tr><td>D. <span class="zh">改為數據接口</span><span class="en">Make it a data interface</span></td><td><span class="zh">Pipeline、SSIS 或 Fabric 直接輸出 CSV</span><span class="en">Pipeline, SSIS or Fabric outputs CSV directly</span></td><td>2</td></tr>
+    <tr><td>E. <span class="zh">第三方排程工具</span><span class="en">Third-party scheduler</span></td><td><span class="zh">例如 PBRS（未實際評估）</span><span class="en">e.g. PBRS (not evaluated)</span></td><td><span class="zh">數量大、規則多</span><span class="en">High volume, many rules</span></td></tr>
+  </table>
+  <h3><span class="zh">方案 C：Power Automate 流程（範例 3）</span><span class="en">Option C: Power Automate flow (example 3)</span></h3>
+  <div class="timeline">
+    <div class="phase"><b>1</b><span class="zh">Recurrence 每月 1 號 06:00</span><span class="en">Recurrence, 1st of month 06:00</span></div>
+    <div class="phase"><b>2</b><span class="zh">SQL – Get rows（經 Gateway）讀 dbo.Branch</span><span class="en">SQL – Get rows (via gateway) from dbo.Branch</span></div>
+    <div class="phase"><b>3</b><span class="zh">Apply to each：Export to File for Paginated Reports（PDF，Branch 參數）</span><span class="en">Apply to each: Export to File for Paginated Reports (PDF, Branch param)</span></div>
+    <div class="phase"><b>4</b><span class="zh">File System – Create file → <code>\\fs01\Branches\{BranchCode}</code></span><span class="en">File System – Create file → <code>\\fs01\Branches\{BranchCode}</code></span></div>
+    <div class="phase"><b>5</b><span class="zh">失敗時通知負責人</span><span class="en">Notify owner on failure</span></div>
+  </div>
+  <div class="warn"><span class="zh">⚠️ <code>utcNow()</code> 是 UTC，檔名日期要轉香港時間；匯出需要容量工作區，留意容量負載和 API 限制；File System 帳號要有寫入權限；監管存檔的新位置要符合保留和防篡改要求（推斷，需確認）。</span><span class="en">⚠️ <code>utcNow()</code> is UTC — convert dates to HK time; export needs a capacity workspace — watch load and API limits; File System account needs write access; new regulatory archive locations must meet retention and immutability requirements (inferred, confirm).</span></div>
+</section>
+
+<!-- 19 How Power BI accesses local data -->
+<section class="slide" data-title-zh="Power BI 存取本地數據" data-title-en="Accessing On-prem Data" data-new="1">
+  <div class="kicker">19 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 19：合規的關鍵是數據「經過」和「存放」在哪裡</span><span class="en">Lesson 19: Compliance hinges on where data transits and is stored</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">合規團隊最初只問「能否連線」，到後期才關注數據會不會存到雲端。</span><span class="en">Compliance first asked only 'can we connect'; later they focused on whether data is stored in the cloud.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">用各報表模式的數據位置表，及早取得合規團隊書面確認。</span><span class="en">Use the data-location-by-mode table to get written compliance sign-off early.</span></div></div>
+  <div class="lead"><span class="zh">透過 <b>On-premises Data Gateway</b>：一個安裝在客戶內網 Windows 伺服器上的服務。Gateway 只會<b>主動向外</b>連接 Azure，防火牆<b>不需要開放任何對內連線</b>。Power BI 經這條連線把查詢交給 Gateway，Gateway 在內網查詢數據庫，再把結果經加密通道送回雲端。</span><span class="en">Through the <b>On-premises Data Gateway</b>, a service on a Windows server inside the client network. The gateway only makes <b>outbound</b> connections to Azure — <b>no inbound firewall ports</b>. Power BI sends queries over that channel; the gateway queries the database internally and returns results over an encrypted channel.</span></div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e5aa8"/></marker>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/></marker>
+    </defs>
+    <rect x="185" y="10" width="395" height="380" rx="10" fill="#e8f0fb"/>
+    <text x="382" y="30" text-anchor="middle" font-size="13" fill="#1e5aa8" font-weight="700"><tspan class="zh">微軟雲端</tspan><tspan class="en">Microsoft cloud</tspan></text>
+    <rect x="615" y="10" width="375" height="380" rx="10" fill="#fff7e0"/>
+    <text x="802" y="30" text-anchor="middle" font-size="13" fill="#9a6b00" font-weight="700"><tspan class="zh">客戶內網</tspan><tspan class="en">Client network</tspan></text>
+    <line x1="598" y1="10" x2="598" y2="390" stroke="#c0392b" stroke-width="4" stroke-dasharray="10,6"/>
+    <text x="598" y="384" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="700"><tspan class="zh">防火牆（只出不入）</tspan><tspan class="en">Firewall (outbound only)</tspan></text>
+
+    <g font-size="13" font-weight="700" text-anchor="middle">
+      <rect x="20" y="45" width="140" height="44" rx="8" fill="#0f1b2d"/><text x="90" y="72" fill="#fff"><tspan class="zh">用戶（瀏覽器）</tspan><tspan class="en">User (browser)</tspan></text>
+      <rect x="205" y="45" width="160" height="44" rx="8" fill="#1e5aa8"/><text x="285" y="72" fill="#fff"><tspan class="zh">Power BI 服務</tspan><tspan class="en">Power BI Service</tspan></text>
+      <rect x="400" y="45" width="160" height="44" rx="8" fill="#1e5aa8"/><text x="480" y="72" fill="#fff">Azure Relay</text>
+      <rect x="635" y="45" width="160" height="44" rx="8" fill="#f2c811"/><text x="715" y="66" fill="#000">Data Gateway</text><text x="715" y="82" fill="#000" font-size="10" font-weight="400"><tspan class="zh">叢集（2 台）</tspan><tspan class="en">cluster (2 nodes)</tspan></text>
+      <rect x="830" y="45" width="145" height="44" rx="8" fill="#0f1b2d"/><text x="902" y="72" fill="#fff"><tspan class="zh">本地數據庫</tspan><tspan class="en">On-prem DB</tspan></text>
+    </g>
+    <g stroke="#9aa9bb" stroke-dasharray="4,4"><line x1="90" y1="89" x2="90" y2="370"/><line x1="285" y1="89" x2="285" y2="370"/><line x1="480" y1="89" x2="480" y2="370"/><line x1="715" y1="89" x2="715" y2="370"/><line x1="902" y1="89" x2="902" y2="370"/></g>
+
+    <g font-size="12">
+      <line x1="715" y1="120" x2="484" y2="120" stroke="#c0392b" stroke-width="2.5" marker-end="url(#ar)"/>
+      <text x="600" y="113" text-anchor="middle" fill="#c0392b" font-weight="700"><tspan class="zh">① Gateway 主動向外建立連線（HTTPS 443）</tspan><tspan class="en">① Gateway opens outbound channel (HTTPS 443)</tspan></text>
+      <line x1="90" y1="155" x2="281" y2="155" stroke="#1e5aa8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="187" y="148" text-anchor="middle" fill="#1f2a37"><tspan class="zh">② 打開報表 / 排程</tspan><tspan class="en">② Open report / schedule</tspan></text>
+      <line x1="285" y1="190" x2="476" y2="190" stroke="#1e5aa8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="382" y="183" text-anchor="middle" fill="#1f2a37"><tspan class="zh">③ 加密查詢請求</tspan><tspan class="en">③ Encrypted query request</tspan></text>
+      <line x1="480" y1="225" x2="711" y2="225" stroke="#1e5aa8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="600" y="218" text-anchor="middle" fill="#1f2a37"><tspan class="zh">④ 經已建立的連線轉交</tspan><tspan class="en">④ Relayed over existing channel</tspan></text>
+      <line x1="715" y1="258" x2="898" y2="258" stroke="#1e5aa8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="808" y="251" text-anchor="middle" fill="#1f2a37"><tspan class="zh">⑤ 用儲存憑證在內網查詢</tspan><tspan class="en">⑤ Query with stored creds</tspan></text>
+      <line x1="902" y1="288" x2="719" y2="288" stroke="#1e8449" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ag)"/>
+      <text x="808" y="281" text-anchor="middle" fill="#1e8449"><tspan class="zh">⑥ 查詢結果</tspan><tspan class="en">⑥ Result set</tspan></text>
+      <line x1="715" y1="320" x2="484" y2="320" stroke="#1e8449" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ag)"/>
+      <text x="600" y="313" text-anchor="middle" fill="#1e8449"><tspan class="zh">⑦ 壓縮加密後回傳</tspan><tspan class="en">⑦ Compressed, encrypted return</tspan></text>
+      <line x1="480" y1="352" x2="94" y2="352" stroke="#1e8449" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ag)"/>
+      <text x="287" y="345" text-anchor="middle" fill="#1e8449"><tspan class="zh">⑧ 渲染並顯示報表</tspan><tspan class="en">⑧ Render and display report</tspan></text>
+    </g>
+  </svg>
+  </div>
+
+  <div class="grid">
+    <div class="card hl"><h3><span class="zh">重點</span><span class="en">Key points</span></h3><span class="zh">• 連線一定由內向外，數據庫不暴露在互聯網<br>• 數據源憑證加密保存，只有 Gateway 能解密<br>• Gateway 要能連到數據庫，也要能對外連 Azure</span><span class="en">• Connection is always inside-out; DB never exposed<br>• Data source credentials encrypted; only the gateway can decrypt<br>• Gateway needs reach to the DB and outbound to Azure</span></div>
+    <div class="card hl"><h3><span class="zh">Gateway 類型</span><span class="en">Gateway types</span></h3><span class="zh">• <b>Standard mode</b>：多用戶共用、集中管理、支援叢集 ✅<br>• Personal mode：單一用戶，不適合企業 ❌<br>• VNet Data Gateway：微軟託管，只適合數據在 Azure VNet 或經 ExpressRoute / VPN 接入</span><span class="en">• <b>Standard mode</b>: shared, centrally managed, clustering ✅<br>• Personal mode: single user, not for enterprise ❌<br>• VNet Data Gateway: Microsoft-managed, only for data in Azure VNet or reachable via ExpressRoute/VPN</span></div>
+  </div>
+
+  <h3><span class="zh">各模式下數據會不會存到雲端（保險客戶最關心）</span><span class="en">Does data land in the cloud? (the insurer's key question)</span></h3>
+  <table>
+    <tr><th><span class="zh">模式</span><span class="en">Mode</span></th><th><span class="zh">查詢方式</span><span class="en">Query pattern</span></th><th><span class="zh">數據會不會存到雲端</span><span class="en">Data stored in cloud?</span></th></tr>
+    <tr><td><span class="zh">分頁報表（.rdl）</span><span class="en">Paginated (.rdl)</span></td><td><span class="zh">每次執行經 Gateway 即時查詢</span><span class="en">Live via gateway each run</span></td><td><span class="tag t-low"><span class="zh">不保存數據集</span><span class="en">No dataset stored</span></span> <span class="zh">結果經過雲端；匯出檔和訂閱附件除外</span><span class="en">results transit; except exports and attachments</span></td></tr>
+    <tr><td>DirectQuery (.pbix)</td><td><span class="zh">每次互動經 Gateway 即時查詢</span><span class="en">Live via gateway per interaction</span></td><td><span class="tag t-low"><span class="zh">不保存完整數據</span><span class="en">No full copy</span></span> <span class="zh">結果經過雲端，可能有短暫快取</span><span class="en">results transit; possible short cache</span></td></tr>
+    <tr><td>Import (.pbix)</td><td><span class="zh">按排程經 Gateway 重新整理</span><span class="en">Scheduled refresh via gateway</span></td><td><span class="tag t-high"><span class="zh">會</span><span class="en">Yes</span></span> <span class="zh">整份數據複製到語義模型</span><span class="en">full copy in semantic model</span></td></tr>
+    <tr><td>Direct Lake / Fabric</td><td><span class="zh">先複製到 OneLake</span><span class="en">Copied to OneLake first</span></td><td><span class="tag t-high"><span class="zh">會</span><span class="en">Yes</span></span> <span class="zh">存放在 OneLake</span><span class="en">stored in OneLake</span></td></tr>
+    <tr><td>PBIRS</td><td><span class="zh">內網直連，不需 Gateway</span><span class="en">Direct on LAN, no gateway</span></td><td><span class="tag t-low"><span class="zh">不會</span><span class="en">No</span></span> <span class="zh">完全留在本地</span><span class="en">fully on-prem</span></td></tr>
+  </table>
+  <div class="warn"><span class="zh">合規審批的問題不是「能否連線」，而是「哪些數據可以<b>經過</b>或<b>存放</b>在雲端」。數據不能存到雲端時，第一期只用分頁報表和 DirectQuery；Import 和 Fabric 數據層要等合規審批。</span><span class="en">The compliance question is not "can we connect" but "which data may <b>transit</b> or be <b>stored</b> in the cloud". If storage is not allowed, phase 1 uses paginated reports and DirectQuery only; Import and the Fabric data layer wait for approval.</span></div>
+  <p class="note"><span class="zh">本頁內容來自一般認知，端口、域名和行為細節以微軟最新文件為準。</span><span class="en">Based on general knowledge; confirm ports, domains and behaviour in current Microsoft docs.</span></p>
+</section>
+
+<!-- 20 Detailed gateway design -->
+<section class="slide" data-title-zh="本地連接詳細設計" data-title-en="Connectivity Design" data-new="1">
+  <div class="kicker">20 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 20：Gateway 設計是成敗關鍵</span><span class="en">Lesson 20: Gateway design makes or breaks the migration</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">單一 Gateway 曾經成為單點故障，報表效能也受網絡延遲影響。</span><span class="en">A single gateway became a single point of failure, and report performance suffered from network latency.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">至少 2 台叢集、靠近數據庫、只開對外 443，並設監控。</span><span class="en">Use a 2+ node cluster near the databases, outbound 443 only, with monitoring.</span></div></div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e5aa8"/></marker>
+      <marker id="r1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+      <marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/></marker>
+    </defs>
+    <!-- cloud band -->
+    <rect x="10" y="10" width="980" height="230" rx="12" fill="#e8f0fb" stroke="#1e5aa8"/>
+    <text x="24" y="32" font-size="14" font-weight="700" fill="#1e5aa8"><tspan class="zh">Microsoft 雲端（租戶 Home Region / 容量區域）</tspan><tspan class="en">Microsoft cloud (tenant home region / capacity region)</tspan></text>
+    <rect x="28" y="50" width="150" height="70" rx="8" fill="#fff" stroke="#1e5aa8"/>
+    <text x="103" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#0f1b2d">Entra ID</text>
+    <text x="103" y="98" text-anchor="middle" font-size="11" fill="#5b6b7f"><tspan class="zh">用戶登入 / MFA</tspan><tspan class="en">Sign-in / MFA</tspan></text>
+
+    <rect x="200" y="45" width="470" height="180" rx="10" fill="#fff" stroke="#1e5aa8" stroke-width="2"/>
+    <text x="435" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#1e5aa8"><tspan class="zh">Power BI / Fabric（F 容量）</tspan><tspan class="en">Power BI / Fabric (F capacity)</tspan></text>
+    <g font-size="11.5">
+      <rect x="215" y="80" width="140" height="62" rx="6" fill="#e8f0fb"/>
+      <text x="285" y="100" text-anchor="middle" font-weight="700"><tspan class="zh">工作區</tspan><tspan class="en">Workspaces</tspan></text>
+      <text x="285" y="118" text-anchor="middle">Dev / Test / Prod</text>
+      <text x="285" y="134" text-anchor="middle" fill="#5b6b7f">Deployment Pipelines</text>
+      <rect x="365" y="80" width="140" height="62" rx="6" fill="#e8f0fb"/>
+      <text x="435" y="100" text-anchor="middle" font-weight="700"><tspan class="zh">分頁報表 .rdl</tspan><tspan class="en">Paginated .rdl</tspan></text>
+      <text x="435" y="118" text-anchor="middle"><tspan class="zh">語義模型 .pbix</tspan><tspan class="en">Semantic models</tspan></text>
+      <text x="435" y="134" text-anchor="middle" fill="#5b6b7f">Import / DQ</text>
+      <rect x="515" y="80" width="140" height="62" rx="6" fill="#e8f0fb"/>
+      <text x="585" y="100" text-anchor="middle" font-weight="700"><tspan class="zh">連接管理</tspan><tspan class="en">Connections</tspan></text>
+      <text x="585" y="118" text-anchor="middle"><tspan class="zh">加密憑證</tspan><tspan class="en">Encrypted creds</tspan></text>
+      <text x="585" y="134" text-anchor="middle" fill="#5b6b7f"><tspan class="zh">誰可使用</tspan><tspan class="en">Who can use</tspan></text>
+      <rect x="215" y="152" width="440" height="58" rx="6" fill="#fffbe6"/>
+      <text x="435" y="174" text-anchor="middle" font-weight="700"><tspan class="zh">分發：App・Dynamic 訂閱・Power Automate・Export API</tspan><tspan class="en">Distribution: App · dynamic subscriptions · Power Automate · Export API</tspan></text>
+      <text x="435" y="196" text-anchor="middle" fill="#5b6b7f"><tspan class="zh">安全：工作區角色・App 受眾・RLS</tspan><tspan class="en">Security: workspace roles · App audiences · RLS</tspan></text>
+    </g>
+
+    <rect x="695" y="60" width="140" height="80" rx="8" fill="#fff" stroke="#1e5aa8"/>
+    <text x="765" y="90" text-anchor="middle" font-size="13" font-weight="700">Azure Relay</text>
+    <text x="765" y="108" text-anchor="middle" font-size="11" fill="#5b6b7f">Service Bus</text>
+    <text x="765" y="124" text-anchor="middle" font-size="11" fill="#5b6b7f"><tspan class="zh">中轉通道</tspan><tspan class="en">relay channel</tspan></text>
+    <rect x="850" y="60" width="128" height="80" rx="8" fill="#fff" stroke="#1e5aa8"/>
+    <text x="914" y="90" text-anchor="middle" font-size="13" font-weight="700">Purview</text>
+    <text x="914" y="108" text-anchor="middle" font-size="11" fill="#5b6b7f">Label / DLP</text>
+    <text x="914" y="124" text-anchor="middle" font-size="11" fill="#5b6b7f"><tspan class="zh">審計日誌</tspan><tspan class="en">Audit log</tspan></text>
+    <line x1="670" y1="112" x2="691" y2="105" stroke="#1e5aa8" stroke-width="2" marker-end="url(#b1)"/>
+
+    <!-- users -->
+    <rect x="28" y="262" width="230" height="56" rx="8" fill="#0f1b2d"/>
+    <text x="143" y="285" text-anchor="middle" font-size="13" font-weight="700" fill="#fff"><tspan class="zh">用戶</tspan><tspan class="en">Users</tspan></text>
+    <text x="143" y="304" text-anchor="middle" font-size="11" fill="#d6e4ff"><tspan class="zh">瀏覽器・Teams・手機・郵件</tspan><tspan class="en">Browser · Teams · Mobile · Email</tspan></text>
+    <line x1="143" y1="262" x2="143" y2="124" stroke="#1e5aa8" stroke-width="2" marker-end="url(#b1)"/>
+    <line x1="200" y1="262" x2="300" y2="228" stroke="#1e5aa8" stroke-width="2" marker-end="url(#b1)"/>
+    <text x="300" y="262" font-size="11" fill="#1e5aa8"><tspan class="zh">HTTPS 登入及看報表</tspan><tspan class="en">HTTPS sign-in &amp; view</tspan></text>
+
+    <!-- firewall -->
+    <line x1="10" y1="340" x2="990" y2="340" stroke="#c0392b" stroke-width="4" stroke-dasharray="12,6"/>
+    <rect x="560" y="326" width="420" height="28" rx="6" fill="#fdecea"/>
+    <text x="770" y="345" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b"><tspan class="zh">企業防火牆 / 代理：只開對外 HTTPS 443，不開對內</tspan><tspan class="en">Corporate firewall / proxy: outbound HTTPS 443 only, no inbound</tspan></text>
+
+    <!-- on-prem band -->
+    <rect x="10" y="365" width="980" height="225" rx="12" fill="#fff7e0" stroke="#d68910"/>
+    <text x="24" y="387" font-size="14" font-weight="700" fill="#9a6b00"><tspan class="zh">客戶數據中心</tspan><tspan class="en">Client data centre</tspan></text>
+
+    <rect x="610" y="395" width="365" height="120" rx="10" fill="#fff" stroke="#d68910" stroke-width="2"/>
+    <text x="792" y="416" text-anchor="middle" font-size="13" font-weight="700"><tspan class="zh">應用區：Gateway 叢集（Standard mode）</tspan><tspan class="en">App zone: gateway cluster (Standard mode)</tspan></text>
+    <rect x="628" y="428" width="155" height="72" rx="8" fill="#f2c811"/>
+    <text x="705" y="452" text-anchor="middle" font-size="12.5" font-weight="700">Gateway Node 1</text>
+    <text x="705" y="470" text-anchor="middle" font-size="11"><tspan class="zh">主數據中心</tspan><tspan class="en">Primary DC</tspan></text>
+    <text x="705" y="488" text-anchor="middle" font-size="11">Windows Server</text>
+    <rect x="802" y="428" width="155" height="72" rx="8" fill="#f2c811"/>
+    <text x="880" y="452" text-anchor="middle" font-size="12.5" font-weight="700">Gateway Node 2</text>
+    <text x="880" y="470" text-anchor="middle" font-size="11"><tspan class="zh">同址或 DR 站點</tspan><tspan class="en">Same site or DR</tspan></text>
+    <text x="880" y="488" text-anchor="middle" font-size="11">Windows Server</text>
+
+    <line x1="760" y1="395" x2="765" y2="144" stroke="#c0392b" stroke-width="3" marker-end="url(#r1)"/>
+    <rect x="778" y="230" width="200" height="40" rx="6" fill="#fff" stroke="#c0392b"/>
+    <text x="878" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b"><tspan class="zh">① 對外 443（由內向外）</tspan><tspan class="en">① Outbound 443 (inside-out)</tspan></text>
+    <text x="878" y="263" text-anchor="middle" font-size="11" fill="#c0392b"><tspan class="zh">加密、壓縮</tspan><tspan class="en">encrypted, compressed</tspan></text>
+
+    <rect x="28" y="400" width="555" height="175" rx="10" fill="#fff" stroke="#d68910" stroke-width="2"/>
+    <text x="305" y="420" text-anchor="middle" font-size="13" font-weight="700"><tspan class="zh">數據區</tspan><tspan class="en">Data zone</tspan></text>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="45" y="432" width="120" height="58" rx="6" fill="#0f1b2d"/><text x="105" y="456" fill="#fff" font-weight="700">SQL Server</text><text x="105" y="474" fill="#d6e4ff">TCP 1433</text>
+      <rect x="178" y="432" width="120" height="58" rx="6" fill="#0f1b2d"/><text x="238" y="456" fill="#fff" font-weight="700">Oracle</text><text x="238" y="474" fill="#d6e4ff">TCP 1521</text>
+      <rect x="311" y="432" width="120" height="58" rx="6" fill="#0f1b2d"/><text x="371" y="456" fill="#fff" font-weight="700"><tspan class="zh">檔案共享</tspan><tspan class="en">File share</tspan></text><text x="371" y="474" fill="#d6e4ff">\\fs01 (SMB 445)</text>
+      <rect x="444" y="432" width="125" height="58" rx="6" fill="#0f1b2d"/><text x="506" y="456" fill="#fff" font-weight="700">Active Directory</text><text x="506" y="474" fill="#d6e4ff">Kerberos (SSO)</text>
+      <rect x="45" y="505" width="524" height="58" rx="6" fill="#e3f4ea"/>
+      <text x="307" y="528" fill="#1e8449" font-weight="700"><tspan class="zh">服務帳號：svc_pbi_sql（唯讀）・svc_pbi_file（寫入指定資料夾）</tspan><tspan class="en">Service accounts: svc_pbi_sql (read-only) · svc_pbi_file (write to set folders)</tspan></text>
+      <text x="307" y="548" fill="#1e8449"><tspan class="zh">Entra Connect：AD → Entra ID 身份同步（UPN 對應）</tspan><tspan class="en">Entra Connect: AD → Entra ID identity sync (UPN mapping)</tspan></text>
+    </g>
+    <line x1="628" y1="462" x2="587" y2="462" stroke="#1e8449" stroke-width="3" marker-end="url(#g1)"/>
+    <text x="607" y="540" text-anchor="middle" font-size="11" fill="#1e8449" transform="rotate(-90 607 540)"><tspan class="zh">② 內網查詢</tspan><tspan class="en">② LAN query</tspan></text>
+  </svg>
+  </div>
+
+  <h3><span class="zh">設計要點</span><span class="en">Design decisions</span></h3>
+  <table>
+    <tr><th><span class="zh">項目</span><span class="en">Item</span></th><th><span class="zh">建議</span><span class="en">Recommendation</span></th></tr>
+    <tr><td><span class="zh">高可用</span><span class="en">High availability</span></td><td><span class="zh">至少 2 台組成叢集；一台故障另一台接手，並可分擔負載。第二台可放 DR 站點（需確認到數據庫的延遲）</span><span class="en">At least 2 nodes in a cluster for failover and load balancing; node 2 may sit in DR (check latency to DB)</span></td></tr>
+    <tr><td><span class="zh">位置</span><span class="en">Placement</span></td><td><span class="zh">靠近數據庫的網段；延遲直接影響 DirectQuery 和分頁報表速度</span><span class="en">Close to the databases; latency directly affects DirectQuery and paginated performance</span></td></tr>
+    <tr><td><span class="zh">伺服器</span><span class="en">Server</span></td><td><span class="zh">專用 Windows Server，不和數據庫同機；硬件由多核 CPU 和足夠記憶體起步，POC 時實際測量後再定</span><span class="en">Dedicated Windows Server, not on the DB host; start with multi-core CPU and ample RAM, size from POC measurements</span></td></tr>
+    <tr><td><span class="zh">驗證方式</span><span class="en">Authentication</span></td><td><span class="zh">① 儲存憑證（唯讀服務帳號）+ RLS：最簡單，建議預設；② Kerberos SSO：用每個用戶身份查詢，需 AD 管理員設定受限委派</span><span class="en">① Stored credentials (read-only service account) + RLS: simplest, recommended default; ② Kerberos SSO: queries as each user, needs AD constrained delegation</span></td></tr>
+    <tr><td><span class="zh">連接管理</span><span class="en">Connection governance</span></td><td><span class="zh">在「Manage connections and gateways」建立連接；限制誰可以使用和管理；Gateway 管理員最少 2 人</span><span class="en">Create connections in "Manage connections and gateways"; restrict users and admins; at least 2 gateway admins</span></td></tr>
+    <tr><td><span class="zh">安全</span><span class="en">Security</span></td><td><span class="zh">妥善保存 Recovery key；服務帳號最小權限；開啟 Gateway 日誌；伺服器納入修補和防毒管理</span><span class="en">Protect the recovery key; least-privilege service accounts; enable gateway logs; include servers in patching and AV</span></td></tr>
+    <tr><td><span class="zh">監控</span><span class="en">Monitoring</span></td><td><span class="zh">Gateway 效能日誌和監控報表：查詢量、耗時、失敗率；配合 Fabric Capacity Metrics</span><span class="en">Gateway performance logs and monitoring report: volume, duration, failures; plus Fabric Capacity Metrics</span></td></tr>
+    <tr><td><span class="zh">更新</span><span class="en">Updates</span></td><td><span class="zh">Gateway 每月有新版本；叢集逐台更新，避免同時停機</span><span class="en">Monthly gateway releases; update nodes one at a time</span></td></tr>
+  </table>
+
+  <h3><span class="zh">防火牆規則（給客戶網絡團隊）</span><span class="en">Firewall rules (for the client network team)</span></h3>
+  <table>
+    <tr><th><span class="zh">方向</span><span class="en">Direction</span></th><th><span class="zh">來源 → 目標</span><span class="en">Source → Target</span></th><th><span class="zh">用途</span><span class="en">Purpose</span></th></tr>
+    <tr><td><span class="zh">對外</span><span class="en">Outbound</span></td><td><span class="zh">Gateway → Azure Service Bus / Relay（HTTPS 443）</span><span class="en">Gateway → Azure Service Bus / Relay (HTTPS 443)</span></td><td><span class="zh">與 Power BI 通訊（建議設為只用 HTTPS 模式）</span><span class="en">Talk to Power BI (recommend HTTPS-only mode)</span></td></tr>
+    <tr><td><span class="zh">對外</span><span class="en">Outbound</span></td><td><span class="zh">Gateway → Entra ID 登入端點、Power BI 服務域名（443）</span><span class="en">Gateway → Entra ID sign-in, Power BI service domains (443)</span></td><td><span class="zh">驗證和註冊</span><span class="en">Authentication and registration</span></td></tr>
+    <tr><td><span class="zh">內網</span><span class="en">Internal</span></td><td><span class="zh">Gateway → SQL 1433 / Oracle 1521 / 其他數據庫端口</span><span class="en">Gateway → SQL 1433 / Oracle 1521 / other DB ports</span></td><td><span class="zh">查詢數據</span><span class="en">Query data</span></td></tr>
+    <tr><td><span class="zh">內網</span><span class="en">Internal</span></td><td><span class="zh">Gateway → 檔案伺服器 SMB 445（如用 File System 連接器）</span><span class="en">Gateway → file server SMB 445 (if File System connector used)</span></td><td><span class="zh">檔案共享派送替代方案</span><span class="en">File share delivery alternative</span></td></tr>
+    <tr><td><span class="zh">內網</span><span class="en">Internal</span></td><td><span class="zh">Gateway → 域控制器（Kerberos，如用 SSO）</span><span class="en">Gateway → domain controllers (Kerberos, if SSO)</span></td><td>SSO</td></tr>
+    <tr><td><span class="zh">對內</span><span class="en">Inbound</span></td><td><b><span class="zh">不需要</span><span class="en">None required</span></b></td><td><span class="zh">Gateway 的主要賣點</span><span class="en">The gateway's key advantage</span></td></tr>
+  </table>
+  <div class="warn"><span class="zh">⚠️ 如客戶使用代理伺服器或 SSL 檢查，要把相關微軟域名列入例外，否則連線可能失敗。準確的域名和端口清單請以微軟最新文件為準。</span><span class="en">⚠️ If the client uses a proxy or SSL inspection, exempt the relevant Microsoft domains or connections may fail. Use Microsoft's current documentation for the exact domain and port list.</span></div>
+
+  <h3><span class="zh">三個方案怎樣存取本地數據</span><span class="en">How each option reaches on-prem data</span></h3>
+  <table>
+    <tr><th><span class="zh">方案</span><span class="en">Option</span></th><th><span class="zh">存取方式</span><span class="en">Access path</span></th><th><span class="zh">數據位置</span><span class="en">Data location</span></th></tr>
+    <tr><td><span class="zh">Power BI 雲端（第一期）</span><span class="en">Power BI cloud (phase 1)</span></td><td><span class="zh">Gateway → 本地 DB（分頁報表 / DirectQuery）</span><span class="en">Gateway → on-prem DB (paginated / DirectQuery)</span></td><td><span class="zh">本地；結果經過雲端</span><span class="en">On-prem; results transit cloud</span></td></tr>
+    <tr><td><span class="zh">Fabric 數據平台（第二期）</span><span class="en">Fabric data platform (phase 2)</span></td><td><span class="zh">Gateway → Pipeline / Dataflow / Mirroring → OneLake（Bronze → Silver → Gold）</span><span class="en">Gateway → Pipeline / Dataflow / Mirroring → OneLake (Bronze → Silver → Gold)</span></td><td><span class="zh">複製到 OneLake</span><span class="en">Copied to OneLake</span></td></tr>
+    <tr><td>PBIRS</td><td><span class="zh">內網直連，不需 Gateway</span><span class="en">Direct LAN connection, no gateway</span></td><td><span class="zh">完全本地</span><span class="en">Fully on-prem</span></td></tr>
+  </table>
+</section>
+
+<!-- 21 Next step -->
+<section class="slide" data-title-zh="工具下載清單" data-title-en="Tool Downloads" data-new="1">
+  <div class="kicker">21 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 21：工具要在開工前備妥</span><span class="en">Lesson 21: Have the tools ready before kickoff</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">客戶內網上不了 PowerShell Gallery，第三方工具又要資安審批，開工首週大部分時間花在等安裝。</span><span class="en">The client network couldn't reach PowerShell Gallery and third-party tools needed security approval, so most of week 1 was spent waiting for installs.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">簽約後即時下載全部工具和離線包，並提交第三方工具的資安審批。</span><span class="en">Download all tools and offline packages right after signing, and submit third-party tools for security approval.</span></div></div>
+  <div class="fix"><span class="zh">✔ 已確認：微軟文件寫明 SSRS 2017 或以後版本及 Power BI Report Server 都有內置 Publish 工具；SSRS 2012–2016 用 RDL Migration Tool。</span><span class="en">✔ Confirmed: Microsoft docs state SSRS 2017+ and Power BI Report Server include a built-in Publish tool; SSRS 2012–2016 use the RDL Migration Tool.</span></div>
+  <table>
+    <tr><th><span class="zh">階段</span><span class="en">Stage</span></th><th><span class="zh">工具</span><span class="en">Tool</span></th><th><span class="zh">下載連結</span><span class="en">Download</span></th><th><span class="zh">版本 / 備註</span><span class="en">Version / notes</span></th></tr>
+    <tr><td><span class="zh">盤點</span><span class="en">Inventory</span></td><td><b>SSMS</b></td><td><a href="https://learn.microsoft.com/en-us/ssms/install/install" target="_blank">Install SSMS</a></td><td><span class="zh">SSMS 22 經 Visual Studio Installer 安裝，冇獨立 MSI；支援 SQL Server 2014 或以後；可做離線安裝包</span><span class="en">SSMS 22 installs via Visual Studio Installer, no standalone MSI; SQL Server 2014+; offline layout available</span></td></tr>
+    <tr><td><span class="zh">盤點</span><span class="en">Inventory</span></td><td><b>ReportingServicesTools (PowerShell)</b></td><td><a href="https://www.powershellgallery.com/packages/ReportingServicesTools/0.0.9.3" target="_blank">PowerShell Gallery</a> · <a href="https://github.com/microsoft/ReportingServicesTools" target="_blank">GitHub</a></td><td><span class="zh">0.0.9.3；<code>Install-Module -Name ReportingServicesTools</code>，或下載 .nupkg 離線安裝</span><span class="en">0.0.9.3; <code>Install-Module -Name ReportingServicesTools</code>, or offline .nupkg</span></td></tr>
+    <tr><td><span class="zh">評估／遷移</span><span class="en">Assess / migrate</span></td><td><b>RDL Migration Tool</b></td><td><a href="https://github.com/microsoft/RdlMigration" target="_blank">GitHub</a> · <a href="https://github.com/microsoft/RdlMigration/releases" target="_blank">Releases</a> · <a href="https://learn.microsoft.com/en-us/power-bi/guidance/using-rdl-migration-tool" target="_blank">Guide</a></td><td><span class="zh">已包含在 Power BI Report Builder；GitHub 最新 build 為 2022 年</span><span class="en">Ships with Power BI Report Builder; latest GitHub build from 2022</span></td></tr>
+    <tr><td><span class="zh">遷移</span><span class="en">Migrate</span></td><td><b><span class="zh">門戶內建 Publish</span><span class="en">Built-in portal Publish</span></b></td><td><a href="https://learn.microsoft.com/en-us/power-bi/guidance/migrate-ssrs-reports-to-power-bi" target="_blank">Microsoft Learn</a></td><td><span class="zh">SSRS 2017 或以後及 PBIRS 內置，毋須下載</span><span class="en">Built into SSRS 2017+ and PBIRS — no download</span></td></tr>
+    <tr><td><span class="zh">修正 .rdl</span><span class="en">Fix .rdl</span></td><td><b>Power BI Report Builder</b></td><td><a href="https://www.microsoft.com/en-us/download/details.aspx?id=105942" target="_blank">Download Center</a> · <a href="https://learn.microsoft.com/en-us/power-bi/paginated-reports/download-powerbi-report-builder" target="_blank">Microsoft Learn</a></td><td><span class="zh">15.7.1821.21（2026 年 10 月 15 日）</span><span class="en">15.7.1821.21 (15 Oct 2026)</span></td></tr>
+    <tr><td><span class="zh">重建 .pbix（雲端）</span><span class="en">Rebuild .pbix (cloud)</span></td><td><b>Power BI Desktop</b></td><td><a href="https://learn.microsoft.com/en-us/power-bi/fundamentals/desktop-get-the-desktop" target="_blank">Microsoft Learn</a></td><td><span class="zh">Microsoft Store（毋須管理員權限）或安裝檔</span><span class="en">Microsoft Store (no admin rights) or installer</span></td></tr>
+    <tr><td><span class="zh">重建 .pbix（PBIRS）</span><span class="en">Rebuild .pbix (PBIRS)</span></td><td><b>Power BI Desktop for Report Server</b></td><td><a href="https://www.microsoft.com/en-sg/download/details.aspx?id=106036" target="_blank">Download Center (Sep 2026)</a> · <a href="https://learn.microsoft.com/en-us/power-bi/report-server/install-powerbi-desktop" target="_blank">Guide</a></td><td><span class="zh">2.158.1602.0；與一般 Desktop 可並存</span><span class="en">2.158.1602.0; side by side with regular Desktop</span></td></tr>
+    <tr><td><span class="zh">本地方案</span><span class="en">On-prem option</span></td><td><b>Power BI Report Server</b></td><td><a href="https://learn.microsoft.com/en-us/power-bi/report-server/download-powerbi-report-server" target="_blank">Microsoft Learn</a> · <a href="https://www.microsoft.com/en-gb/download/details.aspx?id=105945" target="_blank">Download Center</a></td><td><span class="zh">September 2026，build 15.0.1122.106</span><span class="en">September 2026, build 15.0.1122.106</span></td></tr>
+    <tr><td><span class="zh">連接</span><span class="en">Connectivity</span></td><td><b>On-premises Data Gateway</b></td><td><a href="https://www.microsoft.com/en-us/download/details.aspx?id=53127" target="_blank">Download Center</a> · <a href="https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-install" target="_blank">Install guide</a></td><td><span class="zh">3000.342.5（2026 年 11 月 19 日）；建議 8 核、8 GB、SSD；不可裝在網域控制器</span><span class="en">3000.342.5 (19 Nov 2026); 8-core, 8 GB, SSD recommended; not on a domain controller</span></td></tr>
+    <tr><td><span class="zh">模型編輯</span><span class="en">Model editing</span></td><td><b>Tabular Editor 2 (free)</b></td><td><a href="https://github.com/TabularEditor/TabularEditor/releases" target="_blank">GitHub Releases</a></td><td><span class="zh">2.29.0，有 MSI 及免安裝版</span><span class="en">2.29.0, MSI and portable</span></td></tr>
+    <tr><td><span class="zh">模型編輯</span><span class="en">Model editing</span></td><td><b>Tabular Editor 3 (paid)</b></td><td><a href="https://docs.tabulareditor.com/en/references/downloads.html" target="_blank">Downloads</a></td><td><span class="zh">v28.0.0；首次使用 30 日試用</span><span class="en">v28.0.0; 30-day trial</span></td></tr>
+    <tr><td><span class="zh">DAX 調校</span><span class="en">DAX tuning</span></td><td><b>DAX Studio</b></td><td><a href="https://daxstudio.org/downloads/" target="_blank">daxstudio.org</a></td><td><span class="zh">3.6.2，有安裝版及免安裝版</span><span class="en">3.6.2, installer and portable</span></td></tr>
+    <tr><td><span class="zh">自動化</span><span class="en">Automation</span></td><td><b>MicrosoftPowerBIMgmt (PowerShell)</b></td><td><a href="https://learn.microsoft.com/en-us/powershell/power-bi/overview?view=powerbi-ps" target="_blank">Microsoft Learn</a> · <a href="https://github.com/microsoft/powerbi-powershell" target="_blank">GitHub</a></td><td><span class="zh">⚠️ 必須 1.3.84 或以上，舊版已不能登入</span><span class="en">⚠️ Must be 1.3.84+; older versions can no longer sign in</span></td></tr>
+    <tr><td><span class="zh">監控</span><span class="en">Monitoring</span></td><td><b>Fabric Capacity Metrics app</b></td><td><a href="https://marketplace.microsoft.com/en-us/product/pbi_pcmm.microsoftpremiumfabricpreviewreport" target="_blank">AppSource</a> · <a href="https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-install" target="_blank">Install guide</a></td><td><span class="zh">雲端開通；需容量管理員及 Pro / PPU</span><span class="en">Cloud install; needs capacity admin and Pro/PPU</span></td></tr>
+    <tr><td><span class="zh">開發</span><span class="en">Development</span></td><td><b>VS Code · Git · Python</b></td><td><a href="https://code.visualstudio.com/" target="_blank">VS Code</a> · <a href="https://git-scm.com/" target="_blank">Git</a> · <a href="https://www.python.org/" target="_blank">Python</a></td><td><span class="zh">S 系列腳本及評估工具開發用（未另行核實版本）</span><span class="en">For S-series scripts and toolkit (versions not verified)</span></td></tr>
+  </table>
+  <h3><span class="zh">雲端服務內置，毋須下載</span><span class="en">Built into cloud services — no download</span></h3>
+  <table>
+    <tr><th><span class="zh">工具</span><span class="en">Tool</span></th><th><span class="zh">開通方式</span><span class="en">How to enable</span></th></tr>
+    <tr><td>Deployment Pipelines</td><td><span class="zh">Power BI 服務內置；工作區需在容量上</span><span class="en">Built into Power BI service; workspaces on capacity</span></td></tr>
+    <tr><td><span class="zh">Dynamic subscription、Power Automate</span><span class="en">Dynamic subscription, Power Automate</span></td><td><span class="zh">Power BI 服務及 Microsoft 365 內置</span><span class="en">Built into Power BI service and Microsoft 365</span></td></tr>
+    <tr><td>Power BI REST API</td><td><span class="zh">經 MicrosoftPowerBIMgmt 模組或 HTTP 呼叫</span><span class="en">Via MicrosoftPowerBIMgmt or HTTP</span></td></tr>
+    <tr><td><span class="zh">Purview 審計、Sensitivity Label</span><span class="en">Purview audit, sensitivity labels</span></td><td><span class="zh">Microsoft Purview 入口</span><span class="en">Microsoft Purview portal</span></td></tr>
+  </table>
+  <p class="note"><span class="zh">版本號及日期為 2026 年 12 月搜尋時的最新資料，使用前請再到官方頁面確認。</span><span class="en">Versions and dates as found in December 2026 — recheck on the official pages before use.</span></p>
+</section>
+
+<section class="slide" data-title-zh="安裝前準備清單" data-title-en="Install Prep Checklist" data-new="1">
+  <div class="kicker">22 <span class="badge-new">NEW</span></div>
+  <h2><span class="zh">經驗 22：客戶安裝前準備清單</span><span class="en">Lesson 22: Client pre-installation checklist</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">Gateway 伺服器、服務帳號和防火牆申請都要經客戶流程審批，比預期慢了兩週。</span><span class="en">Gateway servers, service accounts and firewall requests all went through client approval processes and took two weeks longer than planned.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">用本清單在簽約當週向客戶 IT 一次過提交所有申請，並逐項追蹤。</span><span class="en">Submit every request to client IT in signing week using this checklist, and track each item.</span></div></div>
+  <h3><span class="zh">每部機要裝甚麼、需要甚麼權限</span><span class="en">What goes on each machine, and the permissions needed</span></h3>
+  <table>
+    <tr><th><span class="zh">機器</span><span class="en">Machine</span></th><th><span class="zh">安裝</span><span class="en">Install</span></th><th><span class="zh">權限 / 帳號</span><span class="en">Permissions / accounts</span></th><th><span class="zh">離線包</span><span class="en">Offline package</span></th></tr>
+    <tr><td><b><span class="zh">顧問 / 分析工作站</span><span class="en">Consultant / analysis workstation</span></b></td><td><span class="zh">SSMS、Power BI Report Builder（含 RDL Migration Tool）、Power BI Desktop、Desktop for Report Server（如用 PBIRS）、Tabular Editor 2、DAX Studio、VS Code、Git、Python / 評估工具</span><span class="en">SSMS, Power BI Report Builder (incl. RDL Migration Tool), Power BI Desktop, Desktop for Report Server (if PBIRS), Tabular Editor 2, DAX Studio, VS Code, Git, Python / toolkit</span></td><td><span class="zh">本機管理員（安裝用）；ReportServer DB 唯讀；SSRS Browser / Content Manager；Power BI Pro 或 PPU；目標工作區 Contributor 以上</span><span class="en">Local admin (install); ReportServer DB read-only; SSRS Browser / Content Manager; Power BI Pro or PPU; Contributor+ on target workspaces</span></td><td><span class="zh">SSMS 離線包；PowerShell 模組 .nupkg</span><span class="en">SSMS offline layout; PowerShell module .nupkg</span></td></tr>
+    <tr><td><b><span class="zh">Gateway 伺服器 ×2</span><span class="en">Gateway servers ×2</span></b></td><td><span class="zh">On-premises Data Gateway（Standard mode）；Windows Server 2019 / 2022 / 2025 64 位元；.NET Framework 4.8</span><span class="en">On-premises Data Gateway (Standard mode); Windows Server 2019/2022/2025 64-bit; .NET Framework 4.8</span></td><td><span class="zh">本機管理員；Gateway 管理員（最少 2 人）；數據源服務帳號（唯讀）；對外 HTTPS 443 白名單</span><span class="en">Local admin; gateway admins (2+); data source service accounts (read-only); outbound HTTPS 443 allow-list</span></td><td><span class="zh">安裝檔 GatewayInstall.exe（約 700 MB）</span><span class="en">GatewayInstall.exe (~700 MB)</span></td></tr>
+    <tr><td><b><span class="zh">SSRS 報表伺服器</span><span class="en">SSRS report server</span></b></td><td><span class="zh">毋須新裝軟件（Publish 內置）；可選 ReportingServicesTools</span><span class="en">No new software (Publish built in); optional ReportingServicesTools</span></td><td><span class="zh">SSRS 系統管理員（匯出 .rdl、讀訂閱）；備份加密金鑰權限；延長 ExecutionLogDaysKept</span><span class="en">SSRS system admin (export .rdl, read subscriptions); encryption key backup rights; extend ExecutionLogDaysKept</span></td><td><span class="zh">ReportingServicesTools .nupkg</span><span class="en">ReportingServicesTools .nupkg</span></td></tr>
+    <tr><td><b><span class="zh">PBIRS 伺服器（混合方案）</span><span class="en">PBIRS server (hybrid)</span></b></td><td><span class="zh">Power BI Report Server；SQL Server Database Engine 2014 SP3 或以上（存放報表伺服器資料庫）；.NET Framework 4.8</span><span class="en">Power BI Report Server; SQL Server Database Engine 2014 SP3+ (report server DB); .NET Framework 4.8</span></td><td><span class="zh">本機管理員；PBIRS 產品金鑰（SQL Enterprise + SA 或 SQL 2025）；服務帳號</span><span class="en">Local admin; PBIRS product key (SQL Enterprise + SA, or SQL 2025); service account</span></td><td><span class="zh">PowerBIReportServer.exe</span><span class="en">PowerBIReportServer.exe</span></td></tr>
+    <tr><td><b><span class="zh">自動化 / 管理工作站</span><span class="en">Automation / admin workstation</span></b></td><td><span class="zh">PowerShell 5.1+；MicrosoftPowerBIMgmt（1.3.84 或以上）</span><span class="en">PowerShell 5.1+; MicrosoftPowerBIMgmt (1.3.84+)</span></td><td><span class="zh">Entra App registration（RDL Migration Tool client-id、服務主體）；租戶設定允許服務主體使用 API</span><span class="en">Entra app registration (RDL Migration Tool client-id, service principal); tenant setting allowing service principals to use APIs</span></td><td><span class="zh">MicrosoftPowerBIMgmt .nupkg（含子模組）</span><span class="en">MicrosoftPowerBIMgmt .nupkg (incl. sub-modules)</span></td></tr>
+    <tr><td><b><span class="zh">雲端（Power BI / Fabric）</span><span class="en">Cloud (Power BI / Fabric)</span></b></td><td><span class="zh">Fabric Capacity Metrics app；Deployment Pipelines；Purview</span><span class="en">Fabric Capacity Metrics app; Deployment Pipelines; Purview</span></td><td><span class="zh">容量管理員；Power BI 管理員（租戶設定）；Purview 合規管理員</span><span class="en">Capacity admin; Power BI admin (tenant settings); Purview compliance admin</span></td><td><span class="zh">—</span><span class="en">—</span></td></tr>
+  </table>
+  <div class="grid">
+    <div class="card"><h3><span class="zh">Gateway 伺服器要求</span><span class="en">Gateway server requirements</span></h3><span class="zh">☐ 建議 8 核 CPU、8 GB 記憶體、SSD<br>☐ 不可裝在網域控制器<br>☐ 不支援 Server Core 及 Windows 容器<br>☐ 用有線網絡，不用手提電腦<br>☐ 用 Windows 驗證時，要與數據源在同一環境</span><span class="en">☐ 8-core CPU, 8 GB RAM, SSD recommended<br>☐ Not on a domain controller<br>☐ No Server Core or Windows containers<br>☐ Wired network, never a laptop<br>☐ Same environment as data sources if using Windows auth</span></div>
+    <div class="card"><h3><span class="zh">網絡申請</span><span class="en">Network requests</span></h3><span class="zh">☐ Gateway 對外 HTTPS 443（Azure Relay、Entra ID、Power BI）<br>☐ Gateway → 數據庫端口（1433 / 1521）<br>☐ Gateway → 檔案伺服器 SMB 445（如需）<br>☐ 代理或 SSL 檢查的例外</span><span class="en">☐ Gateway outbound HTTPS 443 (Azure Relay, Entra ID, Power BI)<br>☐ Gateway → DB ports (1433 / 1521)<br>☐ Gateway → file server SMB 445 (if needed)<br>☐ Proxy / SSL inspection exemptions</span></div>
+    <div class="card"><h3><span class="zh">資安審批</span><span class="en">Security approvals</span></h3><span class="zh">☐ Tabular Editor、DAX Studio（非微軟產品）<br>☐ 自建評估工具 exe（建議提供源碼審查）<br>☐ PowerShell 執行政策<br>☐ 若批不到，S 系列腳本改用純 PowerShell</span><span class="en">☐ Tabular Editor, DAX Studio (non-Microsoft)<br>☐ Custom toolkit exe (offer source for review)<br>☐ PowerShell execution policy<br>☐ If refused, run S-series scripts in pure PowerShell</span></div>
+    <div class="card"><h3><span class="zh">授權與租戶</span><span class="en">Licensing &amp; tenant</span></h3><span class="zh">☐ 項目成員 Power BI Pro / PPU<br>☐ Fabric F 容量已開通<br>☐ 開發 / 測試 / 正式工作區<br>☐ App registration 和服務主體</span><span class="en">☐ Pro / PPU for project members<br>☐ Fabric F capacity provisioned<br>☐ Dev / Test / Prod workspaces<br>☐ App registration and service principal</span></div>
+  </div>
+  <p class="note"><span class="zh">Gateway 硬件建議及限制來自微軟安裝文件；其他權限項目為一般建議，需按客戶環境調整。</span><span class="en">Gateway hardware and restrictions are from Microsoft's install docs; other permission items are general guidance to adapt to the client environment.</span></p>
+</section>
+
+
+<section class="slide" data-title-zh="SSIS 與 SSRS 關係" data-title-en="SSIS &amp; SSRS Relationship" data-new="1">
+<div class="kicker">23 <span class="badge-new">NEW</span></div>
+<h2><span class="zh">經驗 23：搬 SSRS 前，一定要先找出 SSIS 依賴</span><span class="en">Lesson 23: Map SSIS dependencies before moving SSRS</span></h2>
+<div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">報表清單只見到前台，真正的數據準備、排程和接口檔很多藏在 SSIS 和 SQL Agent。</span><span class="en">The report inventory shows the front end; data preparation, schedules and interface files often live in SSIS and SQL Agent.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">盤點範圍由 ReportServer 擴展到 SSISDB、SQL Agent Jobs 和 .dtsx，再畫依賴鏈。</span><span class="en">Extend discovery from ReportServer to SSISDB, SQL Agent jobs and .dtsx, then map dependencies.</span></div></div>
+<div class="lead"><span class="zh"><b>SSIS</b> 是 ETL 數據工廠，負責 Extract、Transform、Load；<b>SSRS / PBIRS</b> 是報表層，負責展示和派送。最常見關係是 SSIS 先把數據載入 Data Warehouse / Data Mart，再由報表查詢。</span><span class="en"><b>SSIS</b> is the ETL data factory for Extract, Transform and Load; <b>SSRS / PBIRS</b> is the reporting and delivery layer. Typically SSIS loads a warehouse/data mart, which reports then query.</span></div>
+<table><tr><th>Item</th><th>SSIS</th><th>SSRS / PBIRS</th></tr>
+<tr><td><span class="zh">角色</span><span class="en">Role</span></td><td><span class="zh">數據工廠：搬運、清洗、加工</span><span class="en">Data factory: move, clean, transform</span></td><td><span class="zh">報表門市：展示、匯出、派送</span><span class="en">Report storefront: display, export, deliver</span></td></tr>
+<tr><td><span class="zh">輸入</span><span class="en">Input</span></td><td>Oracle · SQL · Excel · CSV · FTP</td><td><span class="zh">Database / Data Mart</span><span class="en">Database / Data Mart</span></td></tr>
+<tr><td><span class="zh">輸出</span><span class="en">Output</span></td><td><span class="zh">資料表、Data Mart、CSV / 接口檔</span><span class="en">Tables, data marts, CSV/interface files</span></td><td>Web · PDF · Excel · Email · File Share</td></tr>
+<tr><td><span class="zh">檔案 / 管理</span><span class="en">File / management</span></td><td>.dtsx · SSISDB · SQL Agent</td><td>.rdl · .pbix (PBIRS) · ReportServer DB</td></tr></table>
+<h3><span class="zh">台灣壽險案例的典型流程</span><span class="en">Typical Taiwan insurer flow</span></h3>
+<pre><code>核心保單系統 ┐
+理賠 Oracle   ├─► SSIS（每晚 ETL / SQL Agent）─► PolicyDM / DWH ─► SSRS → PBIRS ─► 用戶 / 訂閱
+佣金 Excel   ┘                   │
+                                 └─► 有時直接輸出 CSV 接口檔 / 觸發報表</code></pre>
+<table><tr><th><span class="zh">遷移關係</span><span class="en">Dependency</span></th><th><span class="zh">風險</span><span class="en">Risk</span></th><th><span class="zh">處理</span><span class="en">Action</span></th></tr>
+<tr><td>SSIS → Data Mart → Report</td><td><span class="zh">ETL 失敗會令報表出舊數</span><span class="en">ETL failure means stale data</span></td><td><span class="zh">刷新 / 訂閱排在 ETL 成功後</span><span class="en">Refresh/subscriptions after ETL success</span></td></tr>
+<tr><td>SSIS → SSRS URL / Subscription</td><td><span class="zh">SSRS 退役後呼叫失效</span><span class="en">Calls break after SSRS retirement</span></td><td><span class="zh">PBIRS 改 URL；雲端用 REST API / Power Automate</span><span class="en">PBIRS: repoint URL; cloud: REST API / Power Automate</span></td></tr>
+<tr><td><span class="zh">SSIS / SSRS 都輸出接口檔</span><span class="en">Both output interface files</span></td><td><span class="zh">責任重疊，容易漏</span><span class="en">Overlapping ownership</span></td><td><span class="zh">純數據 CSV 優先交回 SSIS / ETL</span><span class="en">Prefer SSIS/ETL for data-interface CSVs</span></td></tr></table>
+</section>
+
+<section class="slide" data-title-zh="PBIRS 後 SSIS 怎樣" data-title-en="SSIS After PBIRS" data-new="1">
+<div class="kicker">24 <span class="badge-new">NEW</span></div>
+<h2><span class="zh">經驗 24：遷到 PBIRS，SSIS 通常仍然要保留</span><span class="en">Lesson 24: Moving to PBIRS usually does not remove SSIS</span></h2>
+<div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">PBIRS 是報表平台，不是 ETL 平台。換掉 SSRS 不代表上游數據準備工作消失。</span><span class="en">PBIRS is a reporting platform, not an ETL platform. Replacing SSRS does not remove upstream data preparation.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">Report migration 同 ETL modernisation 拆成兩條 workstream；先穩定搬報表，再決定 SSIS 是否升級。</span><span class="en">Separate report migration and ETL modernisation; stabilise reporting first, then decide the SSIS upgrade.</span></div></div>
+<div class="lead"><span class="zh"><b>結論：</b>PBIRS 只取代 SSRS 報表層。SSIS Package、SSISDB 和 SQL Agent 可以繼續運作，<b>PBIRS 技術上不要求 SSIS 同時升級</b>。</span><span class="en"><b>Conclusion:</b> PBIRS replaces only the SSRS reporting layer. SSIS packages, SSISDB and SQL Agent can continue, and <b>PBIRS does not technically require an SSIS upgrade at the same time</b>.</span></div>
+<pre><code>Source Systems ─► SSIS（照用 / ETL continues）─► Data Mart ─► PBIRS（.rdl + .pbix）─► Users
+                                                        │
+                                                        └─► ReportServer / ReportServerTempDB</code></pre>
+<table><tr><th><span class="zh">組件</span><span class="en">Component</span></th><th><span class="zh">遷移後</span><span class="en">After migration</span></th><th><span class="zh">注意</span><span class="en">Watch-out</span></th></tr>
+<tr><td>SSIS Packages / SSISDB</td><td><span class="zh">繼續用；報表-only 遷移可以不改 Package</span><span class="en">Continue; report-only migration need not change packages</span></td><td><span class="zh">仍要保持 ETL SLA</span><span class="en">Keep ETL SLA</span></td></tr>
+<tr><td>SQL Server Agent</td><td><span class="zh">繼續排 SSIS；PBIRS 訂閱亦依賴 Agent</span><span class="en">Continues SSIS schedules; PBIRS subscriptions also rely on Agent</span></td><td><span class="zh">核對 ETL → 訂閱次序</span><span class="en">Validate ETL → subscription sequence</span></td></tr>
+<tr><td>ReportServer DB</td><td><span class="zh">PBIRS 仍需要報表伺服器目錄資料庫</span><span class="en">PBIRS still needs report server catalog DBs</span></td><td><span class="zh">與 SSISDB 用途不同；放在支援的 SQL Server Database Engine</span><span class="en">Different purpose from SSISDB; host on supported SQL Server Database Engine</span></td></tr>
+<tr><td><span class="zh">SSIS 呼叫 SSRS</span><span class="en">SSIS calling SSRS</span></td><td><span class="zh">改成 PBIRS URL</span><span class="en">Repoint to PBIRS URL</span></td><td><span class="zh">逐個 Package 回歸測試</span><span class="en">Regression-test every calling package</span></td></tr></table>
+<div class="fix"><span class="zh">✔ Microsoft 定位 PBIRS 為 SSRS 的本地超集：支援 RDL 及 PBIX。SQL Server 2025 Standard / Enterprise 均有 PBIRS 使用權；2022 或以前則是 Enterprise Core + 有效 SA。</span><span class="en">✔ Microsoft positions PBIRS as the on-premises superset of SSRS: RDL plus PBIX. SQL Server 2025 Standard / Enterprise provide PBIRS rights; 2022 and earlier require Enterprise Core with active SA.</span></div>
+<p class="note src"><a href="https://learn.microsoft.com/en-us/sql/reporting-services/reporting-services-consolidation-faq?view=sql-server-ver17" target="_blank">Microsoft Learn — Reporting Services consolidation FAQ</a></p>
+</section>
+
+<section class="slide" data-title-zh="SSIS 升級決策" data-title-en="SSIS Upgrade Decision" data-new="1">
+<div class="kicker">25 <span class="badge-new">NEW</span></div>
+<h2><span class="zh">經驗 25：SSIS 升級是生命周期決策，不是 PBIRS 技術要求</span><span class="en">Lesson 25: Upgrade SSIS for lifecycle reasons, not because PBIRS requires it</span></h2>
+<div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">台灣壽險案例若 SSIS 仍是 SQL Server 2016，直接保留改動最少，但 2016 已結束延伸支援，支援及合規風險仍然存在。</span><span class="en">If the Taiwan insurer still runs SSIS on SQL Server 2016, keeping it minimises change but leaves lifecycle and compliance risk.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">報表切換和 SSIS 升級不要同一個週末做；先評估 Package 相容性，再選 2022、2025 或 ESU 過渡。</span><span class="en">Do not cut over reporting and upgrade SSIS in the same weekend; assess package compatibility, then choose 2022, 2025 or an ESU bridge.</span></div></div>
+<div class="lead"><span class="zh">SQL Server 2016 延伸支援已於 <b>2026 年 7 月</b>結束；Microsoft ESU 最長可提供 Critical security updates 至 <b>2029-07-17</b>。ESU 只應視為過渡方案。</span><span class="en">SQL Server 2016 extended support ended in <b>July 2026</b>; Microsoft ESU can provide Critical security updates through <b>17 July 2029</b>. ESU should be treated as a temporary bridge.</span></div>
+<table><tr><th><span class="zh">選項</span><span class="en">Option</span></th><th><span class="zh">做法</span><span class="en">Approach</span></th><th><span class="zh">優點</span><span class="en">Advantage</span></th><th><span class="zh">風險 / 注意</span><span class="en">Risk / watch-out</span></th></tr>
+<tr><td>A</td><td><b>SSIS 2016 + ESU</b></td><td><span class="zh">改動最少；最快完成報表遷移</span><span class="en">Minimal change; fastest report migration</span></td><td><span class="zh">只到 2029-07-17；仍要另開升級項目</span><span class="en">Only through 17 Jul 2029; upgrade still needed</span></td></tr>
+<tr><td>B</td><td><b>SSIS 2022</b></td><td><span class="zh">相容風險較低；Microsoft 文件指出 2022 SSIS 沒有 breaking / behavior changes</span><span class="en">Lower compatibility risk; Microsoft documents no SSIS breaking/behavior changes in 2022</span></td><td><span class="zh">仍要驗證 Oracle / CDC 等元件</span><span class="en">Still validate Oracle / CDC components</span></td></tr>
+<tr><td>C</td><td><b>SSIS 2025</b></td><td><span class="zh">與 SQL Server 2025 / PBIRS 方向一致</span><span class="en">Aligned with SQL Server 2025 / PBIRS</span></td><td><span class="zh">有 removed / deprecated / breaking features，Package 要先評估</span><span class="en">Removed/deprecated/breaking features require package assessment</span></td></tr>
+<tr><td>D</td><td><b>Fabric Data Pipeline / ADF</b></td><td><span class="zh">長遠雲端現代化</span><span class="en">Long-term cloud modernisation</span></td><td><span class="zh">另開數據工程項目，不與報表切換捆綁</span><span class="en">Separate data-engineering project; don't bundle with report cutover</span></td></tr></table>
+<h3><span class="zh">SSIS 2025 必查相容性</span><span class="en">SSIS 2025 compatibility checks</span></h3>
+<div class="grid"><div class="card"><h3><span class="zh">已移除</span><span class="en">Removed</span></h3>☐ Microsoft Connector for Oracle<br>☐ Attunity CDC / Oracle CDC service<br>☐ Hadoop Hive / Pig / File System Tasks</div><div class="card"><h3><span class="zh">已棄用</span><span class="en">Deprecated</span></h3>☐ Legacy Integration Services Service / Package Store<br>☐ SSIS 32-bit mode<br>☐ SDS / SqlClient Data Provider type → ADO.NET</div><div class="card"><h3>Breaking change</h3>☐ <code>Microsoft.SqlServer.Dts.Runtime</code> .NET API<br>☐ Execute SQL Task / selected SMO-dependent tasks<br>→ update references and rebuild</div></div>
+<h3><span class="zh">台灣壽險案例建議</span><span class="en">Taiwan insurer recommendation</span></h3>
+<div class="fix"><span class="zh">如果 Package 沒有上述 2025 移除功能，將 SSIS 升級列為獨立 workstream，目標 2025；如果 Oracle Connector / Attunity CDC 依賴多，先用 2016 + ESU 或 2022 過渡，改寫後再升 2025。報表切換與 ETL 升級分開維護窗口。</span><span class="en">If packages avoid removed 2025 features, run SSIS upgrade as a separate workstream targeting 2025. With heavy Oracle Connector / Attunity CDC dependencies, bridge with 2016 + ESU or 2022 while packages are remediated. Use separate maintenance windows.</span></div>
+<h3><span class="zh">盤點 SQL</span><span class="en">Discovery SQL</span></h3>
+<pre><code>-- SSIS Package 清單及最近執行情況
+SELECT f.name AS Folder, p.name AS Project, e.package_name,
+       MAX(e.start_time) AS LastRun,
+       SUM(CASE WHEN e.status = 7 THEN 1 ELSE 0 END) AS Succeeded,
+       SUM(CASE WHEN e.status = 4 THEN 1 ELSE 0 END) AS Failed
+FROM SSISDB.catalog.executions e
+JOIN SSISDB.catalog.projects p ON e.project_name = p.name
+JOIN SSISDB.catalog.folders f ON p.folder_id = f.folder_id
+GROUP BY f.name, p.name, e.package_name;
+
+-- SQL Agent Job 排程 / 找 SSIS、TSQL 步驟
+SELECT j.name AS JobName, s.step_name, s.subsystem, s.command
+FROM msdb.dbo.sysjobs j
+JOIN msdb.dbo.sysjobsteps s ON j.job_id = s.job_id
+WHERE s.subsystem IN ('SSIS','TSQL');</code></pre>
+<p class="note src"><a href="https://learn.microsoft.com/en-us/sql/integration-services/what-s-new-in-integration-services-in-sql-server-2025?view=sql-server-ver17" target="_blank">Microsoft Learn — What's new in SSIS 2025</a> · <a href="https://learn.microsoft.com/en-us/lifecycle/faq/sql-server-extended-security-updates" target="_blank">Microsoft Learn — SQL Server ESU FAQ</a></p>
+</section>
+
+<section class="slide" data-title-zh="建議下一步" data-title-en="Next Step">
+  <div class="kicker">26</div>
+  <h2><span class="zh">經驗 26：總結與建議下一步</span><span class="en">Lesson 26: Summary of Lessons &amp; Recommended Next Step</span></h2>
+  <div class="lesson"><div><b><span class="zh">💡 教訓</span><span class="en">💡 What we learnt</span></b><br><span class="zh">總結：最大的教訓是「先評估、後報價；先做難、後做易」。</span><span class="en">Summary: the biggest lesson is 'assess before quoting; do the hard part first'.</span></div><div><b><span class="zh">🔁 下次會這樣做</span><span class="en">🔁 What we would do differently</span></b><br><span class="zh">下一個項目一開始就做 2 至 3 週評估加 POC。</span><span class="en">Start the next project with a 2–3 week assessment plus POC.</span></div></div>
+  <div class="lead"><span class="zh">先報價一個 2 至 3 週的評估加 POC（盤點和分級 + 5 至 10 份代表性報表），用實際數據支持第 4 至 7 階段的報價，降低報價風險。</span><span class="en">Start with a 2–3 week Assessment + POC (inventory &amp; grading + 5–10 representative reports) so phases 4–7 are quoted on real data.</span></div>
+  <div class="grid">
+    <div class="card hl"><h3><span class="zh">第 0 步</span><span class="en">Step 0</span></h3><span class="zh">發出準備問卷（特別是 E1 數據駐留和 D4 檔案共享）；確認前置條件</span><span class="en">Send questionnaire (esp. E1 residency and D4 file share); confirm prerequisites</span></div>
+    <div class="card hl"><h3><span class="zh">第 1 週</span><span class="en">Week 1</span></h3><span class="zh">延長紀錄保留；SQL 掃描；RDL XML 解析；盤點訂閱和整合點</span><span class="en">Extend log retention; SQL scans; RDL parsing; inventory subscriptions and integrations</span></div>
+    <div class="card hl"><h3><span class="zh">第 2 週</span><span class="en">Week 2</span></h3><span class="zh">裝好 Gateway；沙盒試跑；分級；按缺口清單決定目的地（PBIRS / Fabric / 混合）</span><span class="en">Install gateway; sandbox dry run; grading; choose destination using the gap list</span></div>
+    <div class="card hl"><h3><span class="zh">第 3 週</span><span class="en">Week 3</span></h3><span class="zh">POC 涵蓋中文 PDF、連鎖參數、Dynamic 訂閱、檔案共享替代、RLS；輸出工時估算</span><span class="en">POC covering Chinese PDF, cascading params, dynamic subscriptions, file share alternative, RLS; effort estimate</span></div>
+  </div>
+  <div class="note src">
+    <b><span class="zh">參考資料</span><span class="en">References</span></b><br>
+    <a href="https://learn.microsoft.com/en-us/power-bi/guidance/migrate-ssrs-reports-to-power-bi" target="_blank">Microsoft Learn — Migrate SSRS reports to Power BI</a><br>
+    <a href="https://learn.microsoft.com/en-us/power-bi/report-server/migrate-report-server" target="_blank">Microsoft Learn — Migrate a report server installation</a><br>
+    <a href="https://learn.microsoft.com/en-us/sql/reporting-services/reporting-services-consolidation-faq" target="_blank">Microsoft Learn — Reporting Services consolidation FAQ</a><br>
+    <a href="https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-onprem" target="_blank">Microsoft Learn — What is an on-premises data gateway?</a><br>
+    <a href="https://github.com/microsoft/RdlMigration" target="_blank">GitHub — microsoft/RdlMigration</a><br>
+    <span class="zh">授權價格、工時、經驗總結、訂閱上限、Gateway 端口及保險業合規要求（包括金管會雲端及委外規定）均為估算、第三方資料、一般認知或推斷，報價前請確認。</span><span class="en">Licensing, effort, lessons learned, subscription limits, gateway ports and insurance compliance items (incl. FSC cloud and outsourcing rules) are estimates, third-party data, general knowledge or inferences — confirm before quoting.</span>
+  </div>
+</section>
+
+</main>
+<div class="footer-nav">
+  <button class="btn" onclick="go(-1)">◀ <span class="zh">上一頁</span><span class="en">Prev</span></button>
+  <span class="pageno" id="pageno"></span>
+  <button class="btn" onclick="go(1)"><span class="zh">下一頁</span><span class="en">Next</span> ▶</button>
+</div>
+<script>
+const slides=[...document.querySelectorAll('section.slide')];
+let cur=0,lang='zh',deck=true;
+const nav=document.getElementById('nav');
+function buildNav(){nav.innerHTML='';slides.forEach((s,i)=>{const a=document.createElement('a');a.innerHTML=(i+1)+'. '+(lang==='zh'?s.dataset.titleZh:s.dataset.titleEn);a.onclick=()=>show(i);if(s.dataset.new)a.classList.add('new');if(i===cur&&deck)a.classList.add('active');nav.appendChild(a);});}
+function show(i){cur=Math.max(0,Math.min(slides.length-1,i));if(deck){slides.forEach((s,j)=>s.classList.toggle('show',j===cur));window.scrollTo(0,0);}else{slides[cur].scrollIntoView({behavior:'smooth',block:'start'});}document.getElementById('pageno').textContent=(cur+1)+' / '+slides.length;buildNav();}
+function go(d){show(cur+d);}
+function setLang(l){lang=l;document.body.classList.remove('lang-zh','lang-en');document.body.classList.add('lang-'+l);document.documentElement.lang=l==='zh'?'zh-Hant':'en';document.getElementById('bzh').classList.toggle('active',l==='zh');document.getElementById('ben').classList.toggle('active',l==='en');buildNav();renderRoute();}
+function toggleMode(){deck=!deck;document.getElementById('main').className=deck?'deck':'';document.body.classList.toggle('all',!deck);document.getElementById('bmode').innerHTML=deck?'<span class="zh">顯示全部</span><span class="en">Show all</span>':'<span class="zh">簡報模式</span><span class="en">Slide mode</span>';show(cur);}
+document.addEventListener('keydown',e=>{if(!deck)return;if(e.key==='ArrowRight'||e.key==='PageDown')go(1);if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);});
+show(0);
+
+function renderRoute(){
+const src=document.getElementById('routeSource').value,dest=document.getElementById('routeDest').value,report=document.getElementById('routeReport').value;
+const restricted=document.getElementById('routeRestricted').checked,share=document.getElementById('routeFileShare').checked;
+const zh=lang==='zh';
+const t=(z,e)=>zh?z:e;
+const sourceOld=src==='2008',sourceLegacy=src==='2012'||src==='sharepoint',sourceModern=src==='2017'||src==='2022'||src==='pbirs';
+let title='',tools=[],steps=[],pre=[],risks=[];
+if(dest==='cloud'){
+ title=t('Power BI / Fabric 雲端路徑','Power BI / Fabric cloud route');
+ if(sourceOld){tools=[t('先升級 SSRS 或個別重建 RDL；不建議直接批量遷移','Upgrade SSRS first or rebuild RDL individually; do not assume direct bulk migration')];steps=[t('盤點 2008 RDL 相容性及依賴','Inventory 2008 RDL compatibility and dependencies'),t('在沙盒升級或重建後試發佈','Upgrade/rebuild in sandbox and test publish'),t('設定數據連接、驗證及 UAT','Configure data connections, validate and UAT')];risks.push(t('SSRS 2008 不在直接雲端遷移官方支援清單。','SSRS 2008 is outside the documented direct cloud migration support list.'));}
+ else {tools=[sourceModern?'Portal Publish to Power BI':'RDL Migration Tool','Power BI Report Builder'];steps=[t('盤點 .rdl、訂閱、數據源和權限','Inventory .rdl, subscriptions, data sources and permissions'),t('沙盒相容性試跑及發佈','Run sandbox compatibility test and publish'),t('綁定 Gateway／憑證、重建訂閱','Bind gateway/credentials and rebuild subscriptions'),t('比對數字、匯出及權限，UAT 簽收','Reconcile numbers, exports and permissions; UAT sign-off')];}
+ pre=[t('Power BI 工作區、Pro/PPU 發佈權限、適用容量／授權','Power BI workspace, Pro/PPU publisher rights, appropriate capacity/licensing'),t('本地數據源需要 Standard On-premises Data Gateway','On-prem sources need a standard on-premises data gateway')];
+ risks.push(t('SSRS 訂閱、快照、DLL、連結報表及資料夾權限不會全部原樣保留。','SSRS subscriptions, snapshots, DLLs, linked reports and folder security will not all carry over as-is.'));
+}else if(dest==='local'){
+ title=t('PBIRS 本地並排遷移','PBIRS on-premises side-by-side migration');tools=['Power BI Report Server','Report Server Configuration Manager / rskeymgmt','SQL Server backup / restore'];
+ steps=[t('核實來源版本與目標 PBIRS 相容性','Check source version and target PBIRS compatibility'),t('備份 ReportServer / TempDB 及加密金鑰','Back up ReportServer / TempDB and encryption key'),t('在新環境安裝 PBIRS，還原資料庫與金鑰','Install PBIRS side by side; restore databases and key'),t('測試訂閱、權限、數據源及 URL，再切換','Test subscriptions, permissions, data sources and URLs, then cut over')];
+ pre=[t('PBIRS 授權資格、支援的 SQL Server Database Engine、備份及服務帳號','PBIRS licensing eligibility, supported SQL Server Database Engine, backups and service account')];
+ risks=[t('不能假設所有舊版直接升級均相容，尤其 SSRS 2008 及 SharePoint 模式。','Do not assume direct compatibility for every legacy version, especially SSRS 2008 and SharePoint mode.')];
+}else if(dest==='stay'){
+ title=t('暫留 SSRS 2022／先升級來源','Stay on SSRS 2022 / upgrade source first');tools=['SSRS 2022','Report Server Configuration Manager'];
+ steps=src==='2022'?[t('保持現有平台，建立退役計劃及安全修補流程','Keep the platform, establish retirement and patching plan')]:[t('先評估從現有版本升級到 SSRS 2022 的相容性','Assess compatibility of upgrading the source to SSRS 2022'),t('並排升級、測試訂閱及數據源','Upgrade side by side and test subscriptions and data sources')];
+ pre=[t('有效 SQL Server 授權、支援期與升級路徑','Valid SQL Server licensing, support lifecycle and upgrade path')];risks=[t('這不是 Fabric 現代化；未來仍需制定退出路線。','This is not Fabric modernisation; an eventual exit route is still needed.')];
+}else{
+ title=t('混合路徑：PBIRS + Fabric','Hybrid route: PBIRS + Fabric');tools=['Power BI Report Server','Power BI Report Builder','RDL Migration Tool / Portal Publish','On-premises Data Gateway'];
+ steps=[t('按敏感度、列印格式及互動需求分類報表','Classify reports by sensitivity, print fidelity and analytics needs'),t('監管／本地接口先遷 PBIRS；分析型報表重建 .pbix','Move regulatory/local-interface reports to PBIRS; rebuild analytical reports as .pbix'),t('經 Gateway 發佈允許上雲的報表到 Fabric','Publish cloud-approved reports to Fabric via gateway'),t('兩邊並行 UAT、權限與訂閱驗證','Run parallel UAT, permissions and subscription validation')];
+ pre=[t('同時確認 PBIRS 和 Fabric 授權、身份與網絡設計','Confirm both PBIRS and Fabric licensing, identity and network design')];risks=[t('混合環境要維護兩套權限、部署及監控流程。','Hybrid estates need two sets of permissions, deployment and monitoring processes.')];
+}
+if(report!=='rdl'){
+ tools.push('Power BI Desktop'+(dest==='local'?' for Report Server':''));
+ steps.push(t('分析型 .pbix 必須設計語義模型／DAX／互動視覺，並非 RDL 格式轉換。','Interactive .pbix requires semantic-model/DAX/visual redesign, not an RDL file conversion.'));
+}
+if(restricted && (dest==='cloud'||dest==='hybrid'))risks.unshift(t('⚠ 數據或查詢結果完全不可經過雲端：雲端部分不符合限制，建議 PBIRS-only。','⚠ No data or results may transit the cloud: cloud portion violates the constraint; recommend PBIRS-only.'));
+if(share && (dest==='cloud'||dest==='hybrid'))risks.push(t('檔案共享派送需留 PBIRS，或用 Power Automate + File System Gateway／ETL 重建。','File share delivery must remain on PBIRS or be rebuilt using Power Automate + File System gateway / ETL.'));
+if(dest==='cloud' && restricted)title=t('不符合限制：建議改選 B. PBIRS','Constraint conflict: choose B. PBIRS');
+const list=(a)=>'<ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+document.getElementById('routeOutput').innerHTML='<h3>'+title+'</h3><b>'+t('建議工具','Recommended tools')+'</b>'+list(tools)+'<b>'+t('前置條件','Prerequisites')+'</b>'+list(pre)+'<b>'+t('遷移步驟','Migration steps')+'</b>'+list(steps)+'<div class="warn"><b>'+t('風險及缺口','Risks and gaps')+'</b>'+list(risks)+'</div>';
+}
+document.querySelectorAll('#routeSource,#routeDest,#routeReport,#routeRestricted,#routeFileShare').forEach(el=>el.addEventListener('change',renderRoute));
+renderRoute();
+
+</script>
+</body>
+</html>
